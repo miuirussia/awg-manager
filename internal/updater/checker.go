@@ -12,6 +12,7 @@ import (
 	osexec "os/exec"
 	"path"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -23,6 +24,7 @@ import (
 
 const (
 	defaultEntwareRepoURL = "http://repo.hoaxisr.ru"
+	defaultReleaseBaseURL = "https://github.com/miuirussia/awg-manager/releases/download/latest"
 	repoTimeout           = 30 * time.Second
 	downloadTimeout       = 5 * time.Minute
 	pkgName               = "awg-manager"
@@ -39,6 +41,9 @@ var entwareRepoURL = defaultEntwareRepoURL
 // downloadDir — куда скачивается пакет. Переменная — тесты подменяют путь.
 var downloadDir = "/opt/tmp"
 
+// releaseBaseURL is a variable so tests can override it with httptest server URL.
+var releaseBaseURL = defaultReleaseBaseURL
+
 // channelBaseURL возвращает базовый URL репозитория для канала. develop
 // отдаётся из подкаталога /develop того же сервера.
 func channelBaseURL(channel string) string {
@@ -48,37 +53,32 @@ func channelBaseURL(channel string) string {
 	return entwareRepoURL
 }
 
-// versionComparator выбирает сравнялку версий по каналу: develop учитывает
-// build-revision (+rN), stable — нет (как было).
-func versionComparator(channel string) func(a, b string) int {
-	if channel == channelDevelop {
-		return semver.CompareWithRevision
-	}
-	return semver.Compare
-}
-
-// checkWithDownloader queries the entware repo's Packages.gz for the latest
-// awg-manager version and returns update info including the .ipk download URL
-// if a newer version is available.
-// stats — заголовки анонимной статистики (Service.statsHeaders), nil — без них.
+// checkWithDownloader returns information about an available update.
+// stats contains anonymous installation-statistics headers, or nil.
 func checkWithDownloader(ctx context.Context, currentVersion, channel string, dl Downloader, stats http.Header) *UpdateInfo {
 	info := &UpdateInfo{
 		CurrentVersion: currentVersion,
 		CheckedAt:      time.Now(),
 	}
 
-	cmp := versionComparator(channel)
-	base := channelBaseURL(channel)
+	if channel == channelDevelop {
+		return checkDevelopWithDownloader(ctx, currentVersion, dl, info, stats)
+	}
+	return checkStableWithDownloader(ctx, currentVersion, dl, info, stats)
+}
+
+func checkDevelopWithDownloader(ctx context.Context, currentVersion string, dl Downloader, info *UpdateInfo, stats http.Header) *UpdateInfo {
+	base := channelBaseURL(channelDevelop)
 	archDir := archSuffixToRepoDir(archSuffix())
 	pkgsURL := fmt.Sprintf("%s/%s/Packages.gz", base, archDir)
 
-	pkg, err := fetchLatestPackageWithDownloader(ctx, dl, pkgsURL, pkgName, cmp, stats)
+	pkg, err := fetchLatestPackageWithDownloader(ctx, dl, pkgsURL, pkgName, semver.CompareWithRevision, stats)
 	if err != nil {
 		info.Error = fmt.Sprintf("entware repo: %s", err)
 		return info
 	}
 
-	if cmp(currentVersion, pkg.Version) >= 0 {
+	if semver.CompareWithRevision(currentVersion, pkg.Version) >= 0 {
 		return info
 	}
 
@@ -178,6 +178,89 @@ func upgradeCommand(ipkPath, version, binPath, initPath, initBackup string) *ose
 	cmd.Env = append(os.Environ(), "AWGM_IPK="+ipkPath, "AWGM_VERSION="+version,
 		"AWGM_BIN="+binPath, "AWGM_INIT="+initPath, "AWGM_INIT_BACKUP="+initBackup)
 	return cmd
+}
+
+func checkStableWithDownloader(ctx context.Context, currentVersion string, dl Downloader, info *UpdateInfo, stats http.Header) *UpdateInfo {
+	latestVersion, err := fetchLatestVersionWithDownloader(ctx, dl, releaseAssetURL("VERSION"), stats)
+	if err != nil {
+		info.Error = fmt.Sprintf("release version: %s", err)
+		return info
+	}
+
+	if compareUpdateVersions(currentVersion, latestVersion) >= 0 {
+		return info
+	}
+
+	info.Available = true
+	info.LatestVersion = latestVersion
+	info.DownloadURL = releaseAssetURL(fmt.Sprintf("awg-manager_%s_%s-kn.ipk", latestVersion, archSuffix()))
+	return info
+}
+
+// fetchLatestVersion downloads the release VERSION asset and returns its
+// trimmed contents.
+func fetchLatestVersionWithDownloader(ctx context.Context, dl Downloader, versionURL string, stats http.Header) (string, error) {
+	if dl == nil {
+		dl = newDefaultDownloader()
+	}
+	body, _, err := dl.ReadAll(ctx, downloader.Request{
+		Purpose:      "awgm-update-check",
+		UserAgent:    appver.UA(),
+		Headers:      stats,
+		URL:          versionURL,
+		Method:       http.MethodGet,
+		Timeout:      repoTimeout,
+		MaxBodyBytes: releaseVersionMaxBytes,
+	})
+	if err != nil {
+		return "", err
+	}
+
+	version := strings.TrimSpace(string(body))
+	if version == "" {
+		return "", fmt.Errorf("empty VERSION")
+	}
+	return version, nil
+}
+
+func releaseAssetURL(filename string) string {
+	return strings.TrimRight(releaseBaseURL, "/") + "/" + filename
+}
+
+func compareUpdateVersions(a, b string) int {
+	baseA, revA, hasRevA := splitBuildRevision(a)
+	baseB, revB, hasRevB := splitBuildRevision(b)
+	if cmp := semver.Compare(baseA, baseB); cmp != 0 {
+		return cmp
+	}
+	if hasRevA && hasRevB {
+		if revA < revB {
+			return -1
+		}
+		if revA > revB {
+			return 1
+		}
+		return 0
+	}
+	if hasRevA {
+		return 1
+	}
+	if hasRevB {
+		return -1
+	}
+	return 0
+}
+
+func splitBuildRevision(version string) (base string, rev int, ok bool) {
+	base, suffix, found := strings.Cut(version, "+r")
+	if !found || suffix == "" {
+		return version, 0, false
+	}
+	rev, err := strconv.Atoi(suffix)
+	if err != nil {
+		return version, 0, false
+	}
+	return base, rev, true
 }
 
 // startDetachedUpgrade запускает установку отдельным сеансом. done (может
