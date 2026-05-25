@@ -24,7 +24,6 @@ import (
 
 const (
 	defaultEntwareRepoURL = "http://repo.hoaxisr.ru"
-	defaultReleaseBaseURL = "https://github.com/miuirussia/awg-manager/releases/download/latest"
 	repoTimeout           = 30 * time.Second
 	downloadTimeout       = 5 * time.Minute
 	pkgName               = "awg-manager"
@@ -42,7 +41,7 @@ var entwareRepoURL = defaultEntwareRepoURL
 var downloadDir = "/opt/tmp"
 
 // releaseBaseURL is a variable so tests can override it with httptest server URL.
-var releaseBaseURL = defaultReleaseBaseURL
+var releaseBaseURL = ""
 
 // channelBaseURL возвращает базовый URL репозитория для канала. develop
 // отдаётся из подкаталога /develop того же сервера.
