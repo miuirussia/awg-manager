@@ -80,7 +80,7 @@ func New(version string, settings *storage.SettingsStore, appLogger logging.AppL
 		return backup.TakeUpdateSnapshot(dataDir, version, time.Now(), spare)
 	}
 	s.downloader = newLoggingDownloader(newDefaultDownloader(), s.appLog)
-	s.changelog = newChangelogFetcher(changelogURL(), 10*time.Minute, s.downloader)
+	s.changelog = newChangelogFetcher(changelogURL, 10*time.Minute, s.downloader)
 	return s
 }
 

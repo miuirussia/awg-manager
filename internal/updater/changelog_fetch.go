@@ -12,9 +12,6 @@ import (
 	"github.com/hoaxisr/awg-manager/internal/sys/appver"
 )
 
-// changelogURL — CHANGELOG.md рядом с каталогами пакетов. База берётся из
-// entwareRepoURL (переопределяема в тестах).
-func changelogURL() string { return entwareRepoURL + "/CHANGELOG.md" }
 
 // changelogFetcher pulls the monolithic CHANGELOG.md, parses it, and
 // serves cached results. Single-flight via fetchMu so a slow HTTP call
