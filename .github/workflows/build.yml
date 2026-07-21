@@ -176,6 +176,8 @@ jobs:
           path: |
             dist/awg-manager_*_${{ matrix.arch }}-kn.ipk
             dist/awgmautolist_*_${{ matrix.arch }}-kn.ipk
+            dist/sing-box-${{ env.SINGBOX_VERSION }}-${{ matrix.arch }}
+            dist/sing-box-${{ env.SINGBOX_VERSION }}-${{ matrix.arch }}.sha256
             dist/VERSION
           if-no-files-found: error
 
