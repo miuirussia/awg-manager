@@ -1,20 +1,23 @@
 name: "Build"
 on:
-  # Тестовая сборка: ipk — в артефактах запуска. Выпуски собирает release.yml.
   workflow_dispatch:
+  # Сборка develop — по тегу dev-* или вручную, не на каждое вливание.
+  push:
+    tags:
+      - 'dev-*'
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Теги dev-* публикуют один и тот же pre-release latest: новый тег отменяет
+  # старую сборку, иначе latest достался бы той, что закончила последней.
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && 'publish-latest' || github.ref }}
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   AWG_RELEASE_BASE_URL: https://github.com/miuirussia/awg-manager/releases/download/latest
   AWG_CHANGELOG_URL: https://github.com/miuirussia/awg-manager/releases/download/latest/CHANGELOG.md
-  SINGBOX_VERSION: 1.14.0-testing
-  SINGBOX_REF: testing
 
 jobs:
   frontend:
@@ -44,19 +47,49 @@ jobs:
           if-no-files-found: error
 
   version:
-    name: Resolve IPK version
+    name: Resolve build versions
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       ipk_version: ${{ steps.resolve.outputs.ipk_version }}
+      singbox_version: ${{ steps.resolve.outputs.singbox_version }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
 
-      - name: Resolve version
+      - name: Resolve versions
         id: resolve
-        run: echo "ipk_version=$(tr -d '[:space:]' < VERSION)+r${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          SINGBOX_VERSION="$(gh api repos/hoaxisr/amnezia-box/releases/latest --jq .tag_name)"
+          if [[ -z "$SINGBOX_VERSION" ]]; then
+            echo "Unable to resolve the latest amnezia-box release" >&2
+            exit 1
+          fi
+
+          REV=1
+          PREV=""
+
+          mkdir -p /tmp/prev-release
+          if gh release download latest --dir /tmp/prev-release --pattern VERSION 2>/dev/null \
+            && [[ -f /tmp/prev-release/VERSION ]]; then
+            PREV="$(tr -d '[:space:]' < /tmp/prev-release/VERSION)"
+            esc="${VERSION//./\\.}"
+            if [[ "$PREV" =~ ^${esc}\+r([0-9]+)$ ]]; then
+              REV=$((BASH_REMATCH[1] + 1))
+            fi
+          fi
+
+          IPK_VERSION="${VERSION}+r${REV}"
+          echo "Resolved IPK ${IPK_VERSION} (previous: ${PREV:-none})"
+          echo "Resolved amnezia-box release ${SINGBOX_VERSION}"
+          echo "ipk_version=${IPK_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "singbox_version=${SINGBOX_VERSION}" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build (${{ matrix.arch }})
@@ -106,13 +139,14 @@ jobs:
         run: |
           set -euo pipefail
 
-          sha="$(git ls-remote https://github.com/sagernet/sing-box.git "$SINGBOX_REF" | awk 'NR == 1 { print $1 }')"
+          version="${{ needs.version.outputs.singbox_version }}"
+          sha="$(git ls-remote https://github.com/hoaxisr/amnezia-box.git "refs/tags/${version}" | awk 'NR == 1 { print $1 }')"
           if [[ -z "$sha" ]]; then
-            echo "Unable to resolve SINGBOX_REF=$SINGBOX_REF" >&2
+            echo "Unable to resolve amnezia-box release $version" >&2
             exit 1
           fi
 
-          echo "Resolved SINGBOX_REF=$SINGBOX_REF to $sha"
+          echo "Resolved amnezia-box release $version to $sha"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: Restore sing-box build artifacts
@@ -124,27 +158,29 @@ jobs:
           # (per-arch URL/SHA256/Size) regenerated unconditionally from the
           # binary by the "Refresh sing-box embedded metadata" step below, so it
           # is always fresh whether the binary was rebuilt or restored.
-          key: sing-box-${{ matrix.arch }}-${{ env.SINGBOX_VERSION }}-${{ env.SINGBOX_REF }}-${{ steps.singbox-ref.outputs.sha }}-repo-${{ hashFiles('scripts/build-singbox.sh', 'scripts/patches/**') }}
+          key: sing-box-${{ matrix.arch }}-${{ needs.version.outputs.singbox_version }}-${{ steps.singbox-ref.outputs.sha }}-repo-${{ hashFiles('scripts/build-singbox.sh') }}
           path: |
-            dist/sing-box-${{ env.SINGBOX_VERSION }}-${{ matrix.arch }}
-            dist/sing-box-${{ env.SINGBOX_VERSION }}-${{ matrix.arch }}.sha256
+            dist/sing-box-${{ needs.version.outputs.singbox_version }}-${{ matrix.arch }}
+            dist/sing-box-${{ needs.version.outputs.singbox_version }}-${{ matrix.arch }}.sha256
 
       - name: Build sing-box
         if: steps.singbox-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
 
-          ./scripts/build-singbox.sh "${{ matrix.arch }}"
+          SINGBOX_VERSION="${{ needs.version.outputs.singbox_version }}" \
+          SINGBOX_REF="${{ needs.version.outputs.singbox_version }}" \
+            ./scripts/build-singbox.sh "${{ matrix.arch }}"
 
       - name: Save sing-box build artifacts
         if: steps.singbox-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           # Key + path MUST match the restore step above (see its comment).
-          key: sing-box-${{ matrix.arch }}-${{ env.SINGBOX_VERSION }}-${{ env.SINGBOX_REF }}-${{ steps.singbox-ref.outputs.sha }}-repo-${{ hashFiles('scripts/build-singbox.sh', 'scripts/patches/**') }}
+          key: sing-box-${{ matrix.arch }}-${{ needs.version.outputs.singbox_version }}-${{ steps.singbox-ref.outputs.sha }}-repo-${{ hashFiles('scripts/build-singbox.sh') }}
           path: |
-            dist/sing-box-${{ env.SINGBOX_VERSION }}-${{ matrix.arch }}
-            dist/sing-box-${{ env.SINGBOX_VERSION }}-${{ matrix.arch }}.sha256
+            dist/sing-box-${{ needs.version.outputs.singbox_version }}-${{ matrix.arch }}
+            dist/sing-box-${{ needs.version.outputs.singbox_version }}-${{ matrix.arch }}.sha256
 
       - name: Refresh sing-box embedded metadata
         # Unconditional: on a cache hit "Build sing-box" is skipped, but
@@ -153,7 +189,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          RELEASE_BASE_URL="$AWG_RELEASE_BASE_URL" ./scripts/update-singbox-embedded.sh "${{ matrix.arch }}" "$SINGBOX_VERSION"
+          RELEASE_BASE_URL="$AWG_RELEASE_BASE_URL" \
+            ./scripts/update-singbox-embedded.sh "${{ matrix.arch }}" "${{ needs.version.outputs.singbox_version }}"
 
 
       - name: Build
@@ -175,9 +212,14 @@ jobs:
           name: result-${{ matrix.arch }}
           path: |
             dist/awg-manager_*_${{ matrix.arch }}-kn.ipk
+<<<<<<< HEAD
             dist/awgmautolist_*_${{ matrix.arch }}-kn.ipk
             dist/sing-box-${{ env.SINGBOX_VERSION }}-${{ matrix.arch }}
             dist/sing-box-${{ env.SINGBOX_VERSION }}-${{ matrix.arch }}.sha256
+=======
+            dist/sing-box-${{ needs.version.outputs.singbox_version }}-${{ matrix.arch }}
+            dist/sing-box-${{ needs.version.outputs.singbox_version }}-${{ matrix.arch }}.sha256
+>>>>>>> 871385e2 (build: switch sing-box to amnezia-box)
             dist/VERSION
           if-no-files-found: error
 
@@ -252,7 +294,7 @@ jobs:
     # падение от гонки отличимо от падения теста по самой джобе; артефакт
     # покрытия остаётся дешёвым (-race даёт +54% времени, замер 2026-09-01:
     # 35 с → 54 с локально); и эти +54% ложатся на параллельную задачу, а не
-    # на критический путь сборки.
+    # на критический путь до pre-release.
     #
     # Что он реально ловит: детектор в Go строит векторные часы и сообщает о
     # гонке, если два конфликтующих доступа случились в одном прогоне без
@@ -282,3 +324,103 @@ jobs:
         # важен только сам детектор. -count=1 обязателен — кэш результатов
         # спрятал бы уже пройденные пакеты.
         run: go test ./... -count=1 -race
+
+  pre-release:
+    name: Pre-release
+    # Ручной запуск — сборка для стенда (артефакты), latest публикует только тег.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    needs:
+      - build
+      - test
+      - race
+      - version
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+
+      - name: Download build results
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          pattern: result-*
+          path: dist
+          merge-multiple: true
+
+      - name: Setup go
+        uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c
+        with:
+          go-version: 1.26.4
+
+      - name: Generate develop changelog
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IPK_VERSION: ${{ needs.version.outputs.ipk_version }}
+          EVENT_BEFORE: ${{ github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          go build -o /tmp/changelog-gen ./cmd/changelog-gen
+
+          mkdir -p /tmp/prevcl
+          gh release download latest --dir /tmp/prevcl \
+            --pattern CHANGELOG.md --pattern RELEASED_SHA 2>/dev/null || true
+
+          START=""
+          if [[ -f /tmp/prevcl/RELEASED_SHA ]]; then
+            START="$(tr -d '[:space:]' < /tmp/prevcl/RELEASED_SHA)"
+          fi
+          if [[ -z "$START" ]] || ! git cat-file -e "${START}^{commit}" 2>/dev/null; then
+            START="$EVENT_BEFORE"
+          fi
+          if [[ -z "$START" ]] || [[ "$START" =~ ^0+$ ]] || ! git cat-file -e "${START}^{commit}" 2>/dev/null; then
+            START="${GITHUB_SHA}~1"
+          fi
+
+          echo "changelog range: ${START}..${GITHUB_SHA}"
+          git log --format='%s' "${START}..${GITHUB_SHA}" \
+            | /tmp/changelog-gen --version "$IPK_VERSION" --date "$(date +%F)" > /tmp/delta.md
+
+          PREV=/tmp/prevcl/CHANGELOG.md
+          [[ -f "$PREV" ]] || PREV=/dev/null
+          if [[ -s /tmp/delta.md ]]; then
+            cat /tmp/delta.md "$PREV" > dist/CHANGELOG.md
+          else
+            cat "$PREV" > dist/CHANGELOG.md
+          fi
+          printf '%s\n' "$GITHUB_SHA" > dist/RELEASED_SHA
+          echo "=== dist/CHANGELOG.md (head) ==="; head -20 dist/CHANGELOG.md || true
+
+      - name: Publish pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          shopt -s nullglob
+          files=(./dist/awg-manager_* ./dist/awgmautolist_* ./dist/sing-box-* ./dist/VERSION ./dist/CHANGELOG.md ./dist/RELEASED_SHA)
+
+          if (( ${#files[@]} == 0 )); then
+            echo "No release files found in ./dist"
+            exit 1
+          fi
+
+          gh release delete latest --yes --cleanup-tag || true
+
+          PREV_TAG=$(gh release list --limit 30 --json tagName --jq '[.[] | select(.tagName != "latest" and (.tagName | test("^(firc-runtime|awgm-route)-") | not))] | .[0].tagName' 2>/dev/null)
+
+          EXTRA_FLAGS=()
+          if [ -n "${PREV_TAG}" ]; then
+            EXTRA_FLAGS+=("--notes-start-tag" "${PREV_TAG}")
+          fi
+
+          gh release create latest "${files[@]}" \
+            --target "${GITHUB_SHA}" \
+            --title "Development build" \
+            --generate-notes \
+            "${EXTRA_FLAGS[@]}" \
+            --prerelease
