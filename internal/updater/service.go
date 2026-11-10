@@ -241,7 +241,7 @@ func (s *Service) LatestPackageVersion(ctx context.Context, packageName string) 
 func (s *Service) DownloadPackage(ctx context.Context, packageName string) (string, error) {
 	archDir := archSuffixToRepoDir(archSuffix())
 	pkgsURL := fmt.Sprintf("%s/%s/Packages.gz", entwareRepoURL, archDir)
-	pkg, err := fetchLatestPackageWithDownloader(ctx, s.downloader, pkgsURL, packageName, semver.Compare, s.statsHeaders())
+	pkg, err := fetchLatestPackageWithDownloader(ctx, s.downloader, pkgsURL, packageName, semver.CompareWithRevision, s.statsHeaders())
 	if err != nil {
 		return "", fmt.Errorf("entware repo: %w", err)
 	}
