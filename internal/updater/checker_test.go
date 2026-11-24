@@ -149,6 +149,39 @@ func TestCheck_BuildRevisionSameAsRepoRelease(t *testing.T) {
 	}
 }
 
+func TestCheck_RevisionUpdates(t *testing.T) {
+	for _, channel := range []string{channelStable, channelDevelop} {
+		t.Run(channel, func(t *testing.T) {
+			for _, tc := range []struct {
+				name      string
+				current   string
+				available bool
+			}{
+				{name: "new revision", current: "2.20.6+r5", available: true},
+				{name: "same revision", current: "2.20.6+r6"},
+				{name: "newer revision installed", current: "2.20.6+r7"},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					filename := "awg-manager_2.20.6+r6_" + archSuffix() + "-kn.ipk"
+					srv := newMockEntwareServer(t, "Package: awg-manager\nVersion: 2.20.6+r6\nFilename: "+filename+"\n", http.StatusOK)
+					defer srv.Close()
+					withMockRepo(t, srv)
+					info := checkWithDownloader(context.Background(), tc.current, channel, newDefaultDownloader(), nil)
+					if info.Error != "" {
+						t.Fatal(info.Error)
+					}
+					if info.Available != tc.available {
+						t.Fatalf("Available = %v, want %v", info.Available, tc.available)
+					}
+					if tc.available && info.DownloadURL != srv.URL+"/"+filename {
+						t.Fatalf("DownloadURL = %q, want revision package", info.DownloadURL)
+					}
+				})
+			}
+		})
+	}
+}
+
 func TestCheck_NewerThanRepo(t *testing.T) {
 	arch := archSuffix()
 	body := "Package: awg-manager\nVersion: 2.3.10\nFilename: awg-manager_2.3.10_" + arch + "-kn.ipk\n"
@@ -229,7 +262,6 @@ func TestCheck_DevelopDetectsNewerRevision(t *testing.T) {
 
 func TestDownloadPackage_DevelopAutolist(t *testing.T) {
 	arch := archSuffix()
-	archDir := archSuffixToRepoDir(arch)
 	ipk := "awgmautolist_2.21.1+r5_" + arch + "-kn.ipk"
 	packages := "Package: awgmautolist\nVersion: 2.21.1+r5\nFilename: " + ipk + "\n"
 	var indexReq downloader.Request
@@ -249,10 +281,10 @@ func TestDownloadPackage_DevelopAutolist(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(indexReq.URL, "/develop/") || !strings.HasSuffix(indexReq.URL, archDir+"/Packages.gz") {
+	if want := developReleaseBaseURL + "/Packages-" + arch + ".gz"; indexReq.URL != want {
 		t.Fatalf("index URL=%q", indexReq.URL)
 	}
-	wantURL := entwareRepoURL + "/develop/" + archDir + "/" + ipk
+	wantURL := developReleaseBaseURL + "/" + ipk
 	if fileReq.URL != wantURL || path != downloadDir+"/"+ipk {
 		t.Fatalf("URL=%q path=%q", fileReq.URL, path)
 	}
@@ -264,9 +296,11 @@ func TestDownloadPackage_StableFirc(t *testing.T) {
 	arch := archSuffix()
 	ipk := "firc_0.9.1-1_entware_" + arch + "_kn.ipk"
 	packages := "Package: firc\nVersion: 0.9.1-1\nFilename: " + ipk + "\n"
+	var indexReq downloader.Request
 	var fileReq downloader.FileRequest
 	dl := &fakeDownloader{
-		readAllFn: func(_ context.Context, _ downloader.Request) ([]byte, downloader.ResponseMeta, error) {
+		readAllFn: func(_ context.Context, req downloader.Request) ([]byte, downloader.ResponseMeta, error) {
+			indexReq = req
 			return gzipBytes(t, packages), downloader.ResponseMeta{StatusCode: http.StatusOK}, nil
 		},
 		downloadFileFn: func(_ context.Context, req downloader.FileRequest) (downloader.FileResult, error) {
@@ -279,7 +313,11 @@ func TestDownloadPackage_StableFirc(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasSuffix(fileReq.URL, "/"+ipk) || path != downloadDir+"/"+ipk {
+	base := entwareRepoURL + "/" + archSuffixToRepoDir(arch)
+	if want := base + "/Packages.gz"; indexReq.URL != want {
+		t.Fatalf("index URL=%q, want %q", indexReq.URL, want)
+	}
+	if fileReq.URL != base+"/"+ipk || path != downloadDir+"/"+ipk {
 		t.Fatalf("URL=%q path=%q", fileReq.URL, path)
 	}
 }
@@ -333,9 +371,21 @@ func TestCheck_DevelopSameRevisionUpToDate(t *testing.T) {
 // стабильному каналу и без заголовков статистики панели.
 func TestLatestPackageVersion(t *testing.T) {
 	body := "Package: awg-manager\nVersion: 9.9.9\nFilename: a.ipk\n\nPackage: firc\nVersion: 0.9.0-1\nFilename: firc_0.9.0-1.ipk\n\nPackage: firc\nVersion: 0.8.8-1\nFilename: firc_0.8.8-1.ipk\n"
-	srv := newMockEntwareServer(t, body, http.StatusOK)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		wantPath := "/" + archSuffixToRepoDir(archSuffix()) + "/Packages.gz"
+		if r.URL.Path != wantPath {
+			t.Errorf("index path = %q, want %q", r.URL.Path, wantPath)
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		w.Write(gzipBytes(t, body))
+	}))
 	defer srv.Close()
 	withMockRepo(t, srv)
+	releaseBaseURL += "/github"
+	oldRepo := entwareRepoURL
+	entwareRepoURL = srv.URL
+	t.Cleanup(func() { entwareRepoURL = oldRepo })
 	s := &Service{downloader: newDefaultDownloader()}
 	v, err := s.LatestPackageVersion(context.Background(), "firc")
 	if err != nil || v != "0.9.0-1" {
