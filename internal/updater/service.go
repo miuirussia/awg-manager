@@ -16,6 +16,9 @@ import (
 
 const checkInterval = 24 * time.Hour
 
+// Third-party packages such as firc remain in the Entware repository.
+var entwareRepoURL = "http://repo.hoaxisr.ru"
+
 // Service manages periodic update checks and caches results.
 type Service struct {
 	version    string
@@ -237,8 +240,8 @@ func (s *Service) CheckNow(ctx context.Context) *UpdateInfo {
 // же разбором Packages.gz, что у проверки самой панели. Заголовки статистики
 // не шлются: это не проверка обновления панели.
 func (s *Service) LatestPackageVersion(ctx context.Context, packageName string) (string, error) {
-	pkgsURL := fmt.Sprintf("%s/%s/Packages.gz", channelBaseURL(channelStable), archSuffixToRepoDir(archSuffix()))
-	pkg, err := fetchLatestPackageWithDownloader(ctx, s.downloader, pkgsURL, packageName, versionComparator(channelStable), nil)
+	pkgsURL := fmt.Sprintf("%s/%s/Packages.gz", entwareRepoURL, archSuffixToRepoDir(archSuffix()))
+	pkg, err := fetchLatestPackageWithDownloader(ctx, s.downloader, pkgsURL, packageName, semver.Compare, nil)
 	if err != nil {
 		return "", fmt.Errorf("entware repo: %w", err)
 	}
@@ -249,13 +252,23 @@ func (s *Service) LatestPackageVersion(ctx context.Context, packageName string) 
 // its checksum. The caller owns the returned file and must remove it.
 func (s *Service) DownloadPackage(ctx context.Context, channel, packageName string) (string, error) {
 	base := channelBaseURL(channel)
-	archDir := archSuffixToRepoDir(archSuffix())
-	pkgsURL := fmt.Sprintf("%s/%s/Packages.gz", base, archDir)
-	pkg, err := fetchLatestPackageWithDownloader(ctx, s.downloader, pkgsURL, packageName, semver.CompareWithRevision, s.statsHeaders())
+	pkgsURL := releaseAssetURL(channel, "Packages-"+archSuffix()+".gz")
+	cmp := semver.CompareWithRevision
+	if packageName != pkgName && packageName != "awgmautolist" {
+		base = entwareRepoURL
+		if channel == channelDevelop {
+			base += "/develop"
+		} else {
+			cmp = semver.Compare
+		}
+		base += "/" + archSuffixToRepoDir(archSuffix())
+		pkgsURL = base + "/Packages.gz"
+	}
+	pkg, err := fetchLatestPackageWithDownloader(ctx, s.downloader, pkgsURL, packageName, cmp, s.statsHeaders())
 	if err != nil {
 		return "", fmt.Errorf("entware repo: %w", err)
 	}
-	downloadURL := fmt.Sprintf("%s/%s/%s", base, archDir, pkg.Filename)
+	downloadURL := fmt.Sprintf("%s/%s", base, pkg.Filename)
 	return downloadPackage(ctx, downloadURL, pkg.SHA256, packageName, s.downloader)
 }
 
