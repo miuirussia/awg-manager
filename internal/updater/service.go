@@ -16,6 +16,9 @@ import (
 
 const checkInterval = 24 * time.Hour
 
+// Third-party packages such as firc remain in the Entware repository.
+var entwareRepoURL = "http://repo.hoaxisr.ru"
+
 // Service manages periodic update checks and caches results.
 type Service struct {
 	version    string
@@ -236,17 +239,27 @@ func (s *Service) LatestPackageVersion(ctx context.Context, packageName string) 
 	return pkg.Version, nil
 }
 
-// DownloadPackage downloads a package from the repository and verifies its
-// checksum. The caller owns the returned file and must remove it.
-func (s *Service) DownloadPackage(ctx context.Context, packageName string) (string, error) {
-	archDir := archSuffixToRepoDir(archSuffix())
-	pkgsURL := fmt.Sprintf("%s/%s/Packages.gz", entwareRepoURL, archDir)
-	pkg, err := fetchLatestPackageWithDownloader(ctx, s.downloader, pkgsURL, packageName, semver.CompareWithRevision, s.statsHeaders())
+// DownloadPackage downloads a package from the selected channel and verifies
+// its checksum. The caller owns the returned file and must remove it.
+func (s *Service) DownloadPackage(ctx context.Context, channel, packageName string) (string, error) {
+	base := channelBaseURL(channel)
+	pkgsURL := releaseAssetURL(channel, "Packages-"+archSuffix()+".gz")
+	cmp := semver.CompareWithRevision
+	if packageName != pkgName && packageName != "awgmautolist" {
+		base = entwareRepoURL
+		if channel == channelDevelop {
+			base += "/develop"
+		} else {
+			cmp = semver.Compare
+		}
+		base += "/" + archSuffixToRepoDir(archSuffix())
+		pkgsURL = base + "/Packages.gz"
+	}
+	pkg, err := fetchLatestPackageWithDownloader(ctx, s.downloader, pkgsURL, packageName, cmp, s.statsHeaders())
 	if err != nil {
 		return "", fmt.Errorf("entware repo: %w", err)
 	}
-	downloadURL := fmt.Sprintf("%s/%s/%s", entwareRepoURL, archDir, pkg.Filename)
-	return downloadPackage(ctx, downloadURL, pkg.SHA256, packageName, s.downloader)
+	downloadURL := fmt.Sprintf("%s/%s", base, pkg.Filename)	return downloadPackage(ctx, downloadURL, pkg.SHA256, packageName, s.downloader)
 }
 
 // ApplyUpgrade ставит обновление, найденное последней проверкой. version —
