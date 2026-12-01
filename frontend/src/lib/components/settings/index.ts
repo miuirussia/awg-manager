@@ -5,7 +5,6 @@ export { default as UpdateSection } from './UpdateSection.svelte';
 export { default as InstallSettings } from './InstallSettings.svelte';
 export { default as DownloadSettings } from './DownloadSettings.svelte';
 export { default as SettingsFooter } from './SettingsFooter.svelte';
-export { default as DevelopChannelGateModal } from './DevelopChannelGateModal.svelte';
 export { default as ExperimentalSettingsCard } from './ExperimentalSettingsCard.svelte';
 export { default as PukhososPatrol } from './PukhososPatrol.svelte';
 export { default as HttpServerCard } from './HttpServerCard.svelte';
