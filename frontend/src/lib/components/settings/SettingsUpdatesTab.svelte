@@ -15,10 +15,8 @@
 	import { notifications } from '$lib/stores/notifications';
 	import { setSettings as setGlobalSettings } from '$lib/stores/settings';
 	import type { DownloadOutbound, UpdateInfo } from '$lib/types';
-	import { hasDevelopChannelQuizPassed } from '$lib/utils/developChannelGate';
 	import { downloadErrorToText } from '$lib/utils/downloadError';
 	import { CalendarClock, CircleArrowDown, CloudDownload } from 'lucide-svelte';
-	import DevelopChannelGateModal from './DevelopChannelGateModal.svelte';
 	import DownloadSettings from './DownloadSettings.svelte';
 	import InstallSettings from './InstallSettings.svelte';
 	import SettingsSectionLabel from './SettingsSectionLabel.svelte';
@@ -35,7 +33,6 @@
 	const update = pageState<{ info: UpdateInfo | null }>('update-info', () => ({ info: null }));
 	// Кнопка отзыва есть только на канале develop.
 	const showFeedback = $derived(editor.settings.updates.channel === 'develop');
-	let developGateOpen = $state(false);
 
 	onMount(() => {
 		if (update.info) return;
@@ -56,15 +53,6 @@
 		);
 	}
 
-	function requestChannel(channel: 'stable' | 'develop') {
-		if (editor.settings.updates.channel === channel) return;
-		if (channel === 'develop' && !hasDevelopChannelQuizPassed()) {
-			developGateOpen = true;
-			return;
-		}
-		void selectChannel(channel);
-	}
-
 	async function selectChannel(channel: 'stable' | 'develop') {
 		if (editor.settings.updates.channel === channel) return;
 		editor.saving = true;
@@ -81,11 +69,6 @@
 		} finally {
 			editor.saving = false;
 		}
-	}
-
-	async function confirmDevelopChannel() {
-		developGateOpen = false;
-		await selectChannel('develop');
 	}
 
 	async function refreshDownloadOutbounds() {
@@ -148,7 +131,7 @@
 						] satisfies Array<{ value: 'stable' | 'develop'; label: string }>}
 						ariaLabel={m.settings_page_channel_label()}
 						disabled={editor.saving}
-						onchange={requestChannel}
+						onchange={selectChannel}
 					/>
 				</div>
 				{#if showFeedback}
@@ -188,10 +171,3 @@
 		</div>
 	</div>
 </div>
-
-<DevelopChannelGateModal
-	open={developGateOpen}
-	busy={editor.saving}
-	onclose={() => (developGateOpen = false)}
-	onpassed={confirmDevelopChannel}
-/>
