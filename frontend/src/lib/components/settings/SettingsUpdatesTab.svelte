@@ -21,10 +21,8 @@
 		isRoutingSubTabVisible,
 		isUpdateChannelSwitchVisible,
 	} from '$lib/types/usageLevel';
-	import { hasDevelopChannelQuizPassed } from '$lib/utils/developChannelGate';
 	import { downloadErrorToText } from '$lib/utils/downloadError';
 	import { CalendarClock, CircleArrowDown, CloudDownload, ListRestart } from 'lucide-svelte';
-	import DevelopChannelGateModal from './DevelopChannelGateModal.svelte';
 	import DnsRouteSettings from './DnsRouteSettings.svelte';
 	import DownloadSettings from './DownloadSettings.svelte';
 	import InstallSettings from './InstallSettings.svelte';
@@ -45,7 +43,6 @@
 	// Кнопка отзыва есть только на канале develop; её тумблер — у того же уровня,
 	// что и выбор канала.
 	const showFeedback = $derived($usageLevel === 'expert' && editor.settings.updates.channel === 'develop');
-	let developGateOpen = $state(false);
 
 	onMount(() => {
 		if (update.info) return;
@@ -68,15 +65,6 @@
 		);
 	}
 
-	function requestChannel(channel: 'stable' | 'develop') {
-		if (editor.settings.updates.channel === channel) return;
-		if (channel === 'develop' && !hasDevelopChannelQuizPassed()) {
-			developGateOpen = true;
-			return;
-		}
-		void selectChannel(channel);
-	}
-
 	async function selectChannel(channel: 'stable' | 'develop') {
 		if (editor.settings.updates.channel === channel) return;
 		editor.saving = true;
@@ -93,11 +81,6 @@
 		} finally {
 			editor.saving = false;
 		}
-	}
-
-	async function confirmDevelopChannel() {
-		developGateOpen = false;
-		await selectChannel('develop');
 	}
 
 	async function refreshDownloadOutbounds() {
@@ -186,7 +169,7 @@
 							] satisfies Array<{ value: 'stable' | 'develop'; label: string }>}
 							ariaLabel={m.settings_page_channel_label()}
 							disabled={editor.saving}
-							onchange={requestChannel}
+							onchange={selectChannel}
 						/>
 					</div>
 				{/if}
@@ -252,10 +235,3 @@
 		</div>
 	</div>
 {/snippet}
-
-<DevelopChannelGateModal
-	open={developGateOpen}
-	busy={editor.saving}
-	onclose={() => (developGateOpen = false)}
-	onpassed={confirmDevelopChannel}
-/>
