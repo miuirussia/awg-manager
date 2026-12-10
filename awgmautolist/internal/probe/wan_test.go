@@ -2,7 +2,6 @@ package probe
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -27,7 +26,10 @@ func TestWANAnyNonzeroStatusIsReachable(t *testing.T) {
 }
 
 func TestWANNoResponseIsError(t *testing.T) {
-	got := CheckWAN(context.Background(), fmt.Sprintf("http://127.0.0.1:%d", closedPort(t)), Path{})
+	// curl reports 000 and exit code 7 when the connection is refused.
+	// A bound, non-listening socket can time out instead on some hosts.
+	fakeCurl(t, "printf '000'\nexit 7")
+	got := CheckWAN(context.Background(), "http://127.0.0.1:1", Path{})
 	if got.Verdict != model.VerdictError {
 		t.Fatalf("result=%+v, want error when nothing answers", got)
 	}

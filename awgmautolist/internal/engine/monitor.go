@@ -93,7 +93,12 @@ func (e *Engine) monitorCheck(ctx context.Context) {
 	// вне локов.
 	e.commitMu.Lock()
 	e.mu.Lock()
-	action := e.applyWANVerdictLocked(result)
+	// Disabling the monitor can cancel ctx while this check waits for the
+	// locks. A result from that monitor must not restore its WAN error/pause.
+	var action captureAction
+	if ctx.Err() == nil {
+		action = e.applyWANVerdictLocked(result)
+	}
 	e.mu.Unlock()
 	e.commitMu.Unlock()
 

@@ -279,6 +279,7 @@ func (e *Engine) PatchConfig(data []byte) (config.Config, error) {
 	e.mu.Lock()
 	e.invalidateLocked("configuration changed")
 	var staleStop Capture
+	var action captureAction
 	if old.UDPEnabled != cfg.UDPEnabled {
 		// Старое поколение заменяется фабрикой; его Stop (блокирующий,
 		// ждёт <-done) выполняется вне локов ниже — под локами он дедлочит
@@ -294,9 +295,10 @@ func (e *Engine) PatchConfig(data []byte) (config.Config, error) {
 		} else {
 			e.stopMonitorLocked()
 			e.wanPaused = false
+			e.wanFailures = 0
 			// Монитор выключен — его причина паузы снята; capture запускается,
 			// только если sing-box тоже доступен.
-			e.resumeCaptureLocked("WAN monitor disabled")
+			action = e.resumeCaptureLocked("WAN monitor disabled")
 		}
 	}
 	e.mu.Unlock()
@@ -327,6 +329,7 @@ func (e *Engine) PatchConfig(data []byte) (config.Config, error) {
 		e.logf("replaced capture stopped in %dms", time.Since(start).Milliseconds())
 		captureOpMu.Unlock()
 	}
+	e.runCaptureAction(action)
 	e.logf("configuration applied")
 	return cfg, nil
 }
