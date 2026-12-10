@@ -348,11 +348,15 @@ func TestMonitorDisableClearsRecoveredWANError(t *testing.T) {
 	h := newHarness(t, func(cfg *config.Config) { cfg.WANMonitorEnabled = true })
 	h.probes.setWAN(model.VerdictError)
 	h.waitFor(func() bool { return h.engine.Status().CapturePaused })
+	starts := h.captureStarts()
 	if _, err := h.engine.PatchConfig([]byte(`{"wanMonitorEnabled":false}`)); err != nil {
 		t.Fatal(err)
 	}
 	if got := h.engine.Status().LastError; got != "" {
 		t.Fatalf("stale WAN error after resume: %q", got)
+	}
+	if h.captureStarts() <= starts || !h.capture.Status().Running {
+		t.Fatal("disabling WAN monitor did not restart capture")
 	}
 }
 
