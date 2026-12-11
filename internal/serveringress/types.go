@@ -225,11 +225,6 @@ type FactoryResetter interface {
 	FactoryReset(ctx context.Context) error
 }
 
-// DispatcherSystemHookCleaner removes Keenetic nginx/netfilter hooks when the dispatcher is completely reset.
-type DispatcherSystemHookCleaner interface {
-	CleanupSystemHooks()
-}
-
 // PublicationChecker — диспетчер, проверяющий публикации роутера по событию.
 type PublicationChecker interface {
 	CheckPublications()

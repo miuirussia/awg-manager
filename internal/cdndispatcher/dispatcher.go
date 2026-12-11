@@ -13,8 +13,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
-	"regexp"
-	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -379,9 +377,6 @@ func NewWithDataDir(dataDir string, cfg Config) *Dispatcher {
 	d := &Dispatcher{
 		dataDir: dataDir,
 		cfg:     cfg,
-	}
-	if dataDir == "/opt/etc/awg-manager" {
-		legacyNginxOnce.Do(func() { go RemoveLegacyNginxTuning() })
 	}
 
 	snap, _ := d.buildSnapshot(cfg)
@@ -1592,75 +1587,6 @@ func (d *Dispatcher) ensurePreserveHost(port string) {
 		if err := d.preserve.EnablePreserveHost(ctx, p.Name); err != nil {
 			d.appLog.Warn("preserve-host", p.Name, err.Error())
 		}
-	}
-}
-
-// CleanupSystemHooks снимает правку nginx роутера, которую ставили сборки
-// #1239 (хук 65-awgm-nginx-unbuffer.sh), при полном сбросе диспетчера.
-func (d *Dispatcher) CleanupSystemHooks() {
-	d.mu.Lock()
-	dataDir := d.dataDir
-	d.mu.Unlock()
-	if dataDir != "/opt/etc/awg-manager" && dataDir != "" {
-		return
-	}
-	RemoveLegacyNginxTuning()
-}
-
-// legacyNginxOnce — уборка правки nginx на старте демона, один раз.
-var legacyNginxOnce sync.Once
-
-// Пути правки nginx из сборок #1239. Переменные — шов для тестов.
-var (
-	legacyNginxHookPath = "/opt/etc/ndm/netfilter.d/65-awgm-nginx-unbuffer.sh"
-	legacyNginxOptConf  = "/opt/etc/awg-manager/comp_off.conf"
-	legacyNginxCompOff  = "/etc/nginx/comp_off.conf"
-	legacyNginxConf     = "/tmp/nginx/nginx.conf"
-	runNginxCmd         = func(args ...string) error { return exec.Command(args[0], args[1:]...).Run() }
-)
-
-// legacyHTTP2Listen — ровно то, что дописывал хук к слушателям :443 и к
-// unix-сокетам ndns/ndmp; обратная замена возвращает строку прошивки.
-var legacyHTTP2Listen = regexp.MustCompile(`(listen [^;]*) ssl http2( proxy_protocol)?;`)
-
-// RemoveLegacyNginxTuning снимает правку nginx роутера из сборок #1239: хук на
-// каждое событие netfilter включал HTTP/2 на ВСЕХ слушателях :443 (включая
-// внешний адрес), вырезал limit_req/limit_conn у блоков наших прокси и
-// подменял глобальный comp_off.conf. Идемпотентна; ничего не делает, если
-// правки не было. HTTP/2 откатываем только при следах нашего хука — если
-// прошивка когда-нибудь включит его сама, мы его не трогаем. Вырезанные
-// limit_* вернёт следующая пересборка конфига прошивкой. nginx не
-// останавливаем (остановка роняет веб-управление, F771) — только reload.
-func RemoveLegacyNginxTuning() {
-	if runtime.GOOS != "linux" {
-		return
-	}
-	_, hookErr := os.Stat(legacyNginxHookPath)
-	_, optErr := os.Stat(legacyNginxOptConf)
-	if hookErr != nil && optErr != nil {
-		return
-	}
-	_ = os.Remove(legacyNginxHookPath)
-	reload := false
-	if optErr == nil {
-		_ = runNginxCmd("umount", legacyNginxCompOff)
-		_ = os.Remove(legacyNginxOptConf)
-		reload = true
-	}
-	if hookErr == nil {
-		if conf, err := os.ReadFile(legacyNginxConf); err == nil {
-			fixed := legacyHTTP2Listen.ReplaceAll(conf, []byte("$1 ssl$2;"))
-			if string(fixed) != string(conf) {
-				tmp := legacyNginxConf + ".awgm"
-				if os.WriteFile(tmp, fixed, 0o644) == nil && runNginxCmd("nginx", "-t", "-c", tmp) == nil && os.Rename(tmp, legacyNginxConf) == nil {
-					reload = true
-				}
-				_ = os.Remove(tmp)
-			}
-		}
-	}
-	if reload {
-		_ = runNginxCmd("nginx", "-s", "reload")
 	}
 }
 
