@@ -17,10 +17,11 @@ env:
   AWG_DEVELOP_RELEASE_BASE_URL: https://github.com/miuirussia/awg-manager/releases/download/latest
   AWG_CHANGELOG_URL: https://github.com/miuirussia/awg-manager/releases/latest/download/CHANGELOG.md
 
+# Pin the OS: ubuntu-latest moved to 26.04, where dependency installation failed.
 jobs:
   version:
     name: Resolve version
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
@@ -34,7 +35,7 @@ jobs:
 
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [version]
     timeout-minutes: 30
     strategy:
@@ -108,7 +109,7 @@ jobs:
 
   test:
     name: Test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [build]
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -129,7 +130,7 @@ jobs:
 
   catalog-drift:
     name: Preset catalog drift-check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [version]
     steps:
       - name: Checkout
@@ -157,7 +158,7 @@ jobs:
 
   publish:
     name: Publish stable release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [version, build, test, catalog-drift]
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd

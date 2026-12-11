@@ -10,10 +10,11 @@ concurrency:
 permissions:
   contents: read
 
+# Pin the OS: ubuntu-latest moved to 26.04, where dependency installation failed.
 jobs:
   swagger:
     name: Swagger drift
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
 
     steps:
@@ -43,7 +44,7 @@ jobs:
     # До этой джобы Go-код на PR не проверял никто: go test шёл только в
     # build.yml на push в develop, то есть уже после слияния (F125), а gofmt
     # и go vet не гонялись нигде (F306).
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:
@@ -91,7 +92,7 @@ jobs:
 
   c-runtime:
     name: C runtime checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:
@@ -155,7 +156,7 @@ jobs:
 
   autolist:
     name: Autolist satellite checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:
@@ -185,7 +186,7 @@ jobs:
 
   mcp-portable:
     name: MCP dev server builds on darwin/linux
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
 
     steps:
@@ -208,7 +209,7 @@ jobs:
 
   frontend:
     name: Frontend checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:
