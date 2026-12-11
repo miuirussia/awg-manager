@@ -21,10 +21,11 @@ env:
   AWG_DEVELOP_RELEASE_BASE_URL: https://github.com/miuirussia/awg-manager/releases/download/latest
   AWG_CHANGELOG_URL: https://github.com/miuirussia/awg-manager/releases/latest/download/CHANGELOG.md
 
+# Pin the OS: ubuntu-latest moved to 26.04, where dependency installation failed.
 jobs:
   frontend:
     name: Build frontend
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     steps:
@@ -50,7 +51,7 @@ jobs:
 
   version:
     name: Resolve IPK version
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       ipk_version: ${{ steps.resolve.outputs.ipk_version }}
@@ -86,7 +87,7 @@ jobs:
 
   build:
     name: Build (${{ matrix.arch }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs:
       - frontend
       - version
@@ -160,7 +161,7 @@ jobs:
 
   test:
     name: Test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs:
       - build
 
@@ -227,7 +228,7 @@ jobs:
 
   race:
     name: Race detector
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Отдельной джобой, а НЕ флагом к прогону с покрытием — три причины:
     # падение от гонки отличимо от падения теста по самой джобе; артефакт
     # покрытия остаётся дешёвым (-race даёт +54% времени, замер 2026-09-01:
@@ -273,7 +274,7 @@ jobs:
     # Rebase из upstream запускает develop через workflow_dispatch: push с
     # GITHUB_TOKEN не запускает другие workflow. Он тоже должен обновлять latest.
     if: github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags/dev-')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs:
       - build
       - test
