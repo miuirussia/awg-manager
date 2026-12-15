@@ -121,7 +121,7 @@ jobs:
       - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c
         with:
           go-version: 1.26.4
-      - run: python3 -m unittest discover -s scripts -p test_prepare_release_assets.py
+      - run: python3 -m unittest discover -s scripts -p 'test_*.py'
       - run: go test ./...
       - working-directory: frontend
         run: |

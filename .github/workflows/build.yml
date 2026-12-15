@@ -189,8 +189,8 @@ jobs:
             sudo apt-get install -y --no-install-recommends build-essential
           fi
 
-      - name: Test release asset preparation
-        run: python3 -m unittest discover -s scripts -p test_prepare_release_assets.py
+      - name: Test installer and release assets
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
 
       - name: Run go tests with backend coverage
         shell: bash
