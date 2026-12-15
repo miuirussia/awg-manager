@@ -32,17 +32,16 @@
 
 ## Установка (стабильная версия)
 
-curl не требуется — установка идёт встроенным busybox wget (полезно на устройствах с малой внутренней памятью):
+Установка из GitHub Releases:
 
 ```sh
-opkg update && opkg upgrade
-wget -qO- http://repo.hoaxisr.ru/install.sh | sh
+opkg update && opkg install curl
+curl -fsSL https://raw.githubusercontent.com/miuirussia/awg-manager/develop/scripts/install.sh | sh
 ```
 
-Вариант через GitHub (HTTPS): нужен curl, т.к. busybox wget прошивки может не поддерживать HTTPS:
+Если установлен wget с поддержкой HTTPS:
 ```sh
-opkg install curl
-curl -sL https://raw.githubusercontent.com/hoaxisr/awg-manager/develop/scripts/install.sh | sh
+wget -qO- https://raw.githubusercontent.com/miuirussia/awg-manager/develop/scripts/install.sh | sh
 ```
 
 После установки веб-интерфейс доступен по адресу роутера и обычно по 2222 порту.
