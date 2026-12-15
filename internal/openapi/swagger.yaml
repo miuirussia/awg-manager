@@ -3706,20 +3706,6 @@ definitions:
         type: integer
       updates:
         $ref: '#/definitions/api.UpdateSettingsDTO'
-      usageLevel:
-        description: |-
-          UsageLevel controls which UI sections are visible to the user.
-          Filtering is frontend-only — the API does not enforce it.
-          enums: expert,advanced,basic
-          First enum is the prism mock default (prism picks the first
-          enum value over the example tag); putting `expert` first means
-          dev:mock surfaces all advanced UI without manual toggling.
-        enum:
-        - expert
-        - advanced
-        - basic
-        example: expert
-        type: string
     type: object
   api.SettingsResponse:
     properties:
@@ -8740,8 +8726,6 @@ definitions:
         type: boolean
       updates:
         $ref: '#/definitions/storage.UpdateSettingsPatch'
-      usageLevel:
-        type: string
     type: object
   storage.UpdateSettingsPatch:
     properties:
@@ -20198,7 +20182,7 @@ paths:
     get:
       consumes:
       - application/json
-      description: FilesChecksum (Expert only)
+      description: FilesChecksum
       produces:
       - application/json
       responses:
@@ -20220,15 +20204,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: FilesChecksum (Expert only)
+      summary: FilesChecksum
       tags:
       - system
-      - expert
   /system/files/chmod:
     post:
       consumes:
       - application/json
-      description: FilesChmod (Expert only)
+      description: FilesChmod
       produces:
       - application/json
       responses:
@@ -20250,15 +20233,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: FilesChmod (Expert only)
+      summary: FilesChmod
       tags:
       - system
-      - expert
   /system/files/copy:
     post:
       consumes:
       - application/json
-      description: FilesCopy (Expert only)
+      description: FilesCopy
       produces:
       - application/json
       responses:
@@ -20280,15 +20262,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: FilesCopy (Expert only)
+      summary: FilesCopy
       tags:
       - system
-      - expert
   /system/files/download:
     get:
       consumes:
       - application/json
-      description: FilesDownload (Expert only)
+      description: FilesDownload
       parameters:
       - description: Path
         in: query
@@ -20315,15 +20296,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: FilesDownload (Expert only)
+      summary: FilesDownload
       tags:
       - system
-      - expert
   /system/files/list:
     get:
       consumes:
       - application/json
-      description: FilesList (Expert only)
+      description: FilesList
       produces:
       - application/json
       responses:
@@ -20345,15 +20325,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: FilesList (Expert only)
+      summary: FilesList
       tags:
       - system
-      - expert
   /system/files/mkdir:
     post:
       consumes:
       - application/json
-      description: FilesMkdir (Expert only)
+      description: FilesMkdir
       produces:
       - application/json
       responses:
@@ -20375,15 +20354,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: FilesMkdir (Expert only)
+      summary: FilesMkdir
       tags:
       - system
-      - expert
   /system/files/read:
     get:
       consumes:
       - application/json
-      description: FilesRead (Expert only)
+      description: FilesRead
       produces:
       - application/json
       responses:
@@ -20405,15 +20383,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: FilesRead (Expert only)
+      summary: FilesRead
       tags:
       - system
-      - expert
   /system/files/remove:
     post:
       consumes:
       - application/json
-      description: FilesRemove (Expert only)
+      description: FilesRemove
       produces:
       - application/json
       responses:
@@ -20435,15 +20412,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: FilesRemove (Expert only)
+      summary: FilesRemove
       tags:
       - system
-      - expert
   /system/files/rename:
     post:
       consumes:
       - application/json
-      description: FilesRename (Expert only)
+      description: FilesRename
       produces:
       - application/json
       responses:
@@ -20465,15 +20441,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: FilesRename (Expert only)
+      summary: FilesRename
       tags:
       - system
-      - expert
   /system/files/roots:
     get:
       consumes:
       - application/json
-      description: FilesRoots (Expert only)
+      description: FilesRoots
       produces:
       - application/json
       responses:
@@ -20495,15 +20470,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: FilesRoots (Expert only)
+      summary: FilesRoots
       tags:
       - system
-      - expert
   /system/files/script-action:
     post:
       consumes:
       - application/json
-      description: FilesScriptAction (Expert only)
+      description: FilesScriptAction
       produces:
       - application/json
       responses:
@@ -20525,15 +20499,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: FilesScriptAction (Expert only)
+      summary: FilesScriptAction
       tags:
       - system
-      - expert
   /system/files/script-status:
     get:
       consumes:
       - application/json
-      description: FilesScriptStatus (Expert only)
+      description: FilesScriptStatus
       produces:
       - application/json
       responses:
@@ -20555,15 +20528,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: FilesScriptStatus (Expert only)
+      summary: FilesScriptStatus
       tags:
       - system
-      - expert
   /system/files/upload:
     post:
       consumes:
       - application/json
-      description: FilesUpload (Expert only)
+      description: FilesUpload
       parameters:
       - description: Path
         in: query
@@ -20590,15 +20562,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: FilesUpload (Expert only)
+      summary: FilesUpload
       tags:
       - system
-      - expert
   /system/files/write:
     post:
       consumes:
       - application/json
-      description: FilesWrite (Expert only)
+      description: FilesWrite
       produces:
       - application/json
       responses:
@@ -20620,10 +20591,9 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: FilesWrite (Expert only)
+      summary: FilesWrite
       tags:
       - system
-      - expert
   /system/info:
     get:
       produces:
@@ -20650,7 +20620,7 @@ paths:
     get:
       consumes:
       - application/json
-      description: OpkgAvailable (Expert only)
+      description: OpkgAvailable
       produces:
       - application/json
       responses:
@@ -20672,15 +20642,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: OpkgAvailable (Expert only)
+      summary: OpkgAvailable
       tags:
       - system
-      - expert
   /system/opkg/install:
     post:
       consumes:
       - application/json
-      description: OpkgInstall (Expert only)
+      description: OpkgInstall
       produces:
       - application/json
       responses:
@@ -20702,15 +20671,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: OpkgInstall (Expert only)
+      summary: OpkgInstall
       tags:
       - system
-      - expert
   /system/opkg/installed:
     get:
       consumes:
       - application/json
-      description: OpkgInstalled (Expert only)
+      description: OpkgInstalled
       produces:
       - application/json
       responses:
@@ -20732,15 +20700,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: OpkgInstalled (Expert only)
+      summary: OpkgInstalled
       tags:
       - system
-      - expert
   /system/opkg/remove:
     post:
       consumes:
       - application/json
-      description: OpkgRemove (Expert only)
+      description: OpkgRemove
       produces:
       - application/json
       responses:
@@ -20762,15 +20729,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: OpkgRemove (Expert only)
+      summary: OpkgRemove
       tags:
       - system
-      - expert
   /system/opkg/search:
     get:
       consumes:
       - application/json
-      description: OpkgSearch (Expert only)
+      description: OpkgSearch
       produces:
       - application/json
       responses:
@@ -20792,15 +20758,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: OpkgSearch (Expert only)
+      summary: OpkgSearch
       tags:
       - system
-      - expert
   /system/opkg/update:
     post:
       consumes:
       - application/json
-      description: OpkgUpdate (Expert only)
+      description: OpkgUpdate
       produces:
       - application/json
       responses:
@@ -20822,15 +20787,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: OpkgUpdate (Expert only)
+      summary: OpkgUpdate
       tags:
       - system
-      - expert
   /system/opkg/upgradable:
     get:
       consumes:
       - application/json
-      description: OpkgUpgradable (Expert only)
+      description: OpkgUpgradable
       produces:
       - application/json
       responses:
@@ -20852,15 +20816,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: OpkgUpgradable (Expert only)
+      summary: OpkgUpgradable
       tags:
       - system
-      - expert
   /system/opkg/upgrade:
     post:
       consumes:
       - application/json
-      description: OpkgUpgrade (Expert only)
+      description: OpkgUpgrade
       produces:
       - application/json
       responses:
@@ -20882,15 +20845,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: OpkgUpgrade (Expert only)
+      summary: OpkgUpgrade
       tags:
       - system
-      - expert
   /system/ports/inspect:
     get:
       consumes:
       - application/json
-      description: PortsInspect (Expert only)
+      description: PortsInspect
       produces:
       - application/json
       responses:
@@ -20912,15 +20874,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: PortsInspect (Expert only)
+      summary: PortsInspect
       tags:
       - system
-      - expert
   /system/ports/kill:
     post:
       consumes:
       - application/json
-      description: PortsKill (Expert only)
+      description: PortsKill
       produces:
       - application/json
       responses:
@@ -20942,15 +20903,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: PortsKill (Expert only)
+      summary: PortsKill
       tags:
       - system
-      - expert
   /system/ports/list:
     get:
       consumes:
       - application/json
-      description: PortsList (Expert only)
+      description: PortsList
       produces:
       - application/json
       responses:
@@ -20972,15 +20932,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: PortsList (Expert only)
+      summary: PortsList
       tags:
       - system
-      - expert
   /system/proc/kill:
     post:
       consumes:
       - application/json
-      description: ProcKill (Expert only)
+      description: ProcKill
       produces:
       - application/json
       responses:
@@ -21002,15 +20961,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: ProcKill (Expert only)
+      summary: ProcKill
       tags:
       - system
-      - expert
   /system/proc/snapshot:
     get:
       consumes:
       - application/json
-      description: ProcSnapshot (Expert only)
+      description: ProcSnapshot
       produces:
       - application/json
       responses:
@@ -21032,10 +20990,9 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: ProcSnapshot (Expert only)
+      summary: ProcSnapshot
       tags:
       - system
-      - expert
   /system/restart:
     post:
       produces:
@@ -21062,7 +21019,7 @@ paths:
     post:
       consumes:
       - application/json
-      description: ServicesAction (Expert only)
+      description: ServicesAction
       produces:
       - application/json
       responses:
@@ -21084,15 +21041,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: ServicesAction (Expert only)
+      summary: ServicesAction
       tags:
       - system
-      - expert
   /system/services/delete:
     post:
       consumes:
       - application/json
-      description: ServicesDeleteScript (Expert only)
+      description: ServicesDeleteScript
       produces:
       - application/json
       responses:
@@ -21114,15 +21070,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: ServicesDeleteScript (Expert only)
+      summary: ServicesDeleteScript
       tags:
       - system
-      - expert
   /system/services/get:
     get:
       consumes:
       - application/json
-      description: ServicesGetScript (Expert only)
+      description: ServicesGetScript
       produces:
       - application/json
       responses:
@@ -21144,15 +21099,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: ServicesGetScript (Expert only)
+      summary: ServicesGetScript
       tags:
       - system
-      - expert
   /system/services/list:
     get:
       consumes:
       - application/json
-      description: ServicesList (Expert only)
+      description: ServicesList
       produces:
       - application/json
       responses:
@@ -21174,15 +21128,14 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: ServicesList (Expert only)
+      summary: ServicesList
       tags:
       - system
-      - expert
   /system/services/save:
     post:
       consumes:
       - application/json
-      description: ServicesSaveScript (Expert only)
+      description: ServicesSaveScript
       produces:
       - application/json
       responses:
@@ -21204,10 +21157,9 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: ServicesSaveScript (Expert only)
+      summary: ServicesSaveScript
       tags:
       - system
-      - expert
   /system/services/toggle-enable:
     post:
       consumes:
@@ -21234,10 +21186,9 @@ paths:
             $ref: '#/definitions/api.APIErrorEnvelope'
       security:
       - CookieAuth: []
-      summary: ServicesToggleEnable (Expert only)
+      summary: ServicesToggleEnable
       tags:
       - system
-      - expert
   /system/update/apply:
     post:
       consumes:

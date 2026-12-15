@@ -1320,7 +1320,6 @@ const api_SettingsData: v.GenericSchema = v.looseObject({
 	singboxBootstrapDNS: v.optional(v.nullable(v.string())),
 	singboxClashPort: v.optional(v.nullable(v.number())),
 	updates: v.optional(v.nullable(v.lazy(() => api_UpdateSettingsDTO))),
-	usageLevel: v.optional(v.nullable(v.string())),
 });
 
 const api_SettingsResponse: v.GenericSchema = v.looseObject({
