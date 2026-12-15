@@ -5,7 +5,6 @@ import { GENERAL_RULES_OUTBOUND } from '$lib/types';
 // #663: прокси (SOCKS5/HTTP) и client routes — разные строки отчёта.
 describe('awgmServicesRows', () => {
 	const snap = buildAwgmServicesSnapshot({
-		level: 'advanced',
 		theme: null,
 		settings: null,
 		authDisabled: true,

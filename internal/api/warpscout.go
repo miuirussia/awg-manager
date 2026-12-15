@@ -1624,7 +1624,6 @@ func findListeningLocalProxy(port int) string {
 // ── HTTP-ручки ──────────────────────────────────────────────────
 
 // WarpScoutHandler — REST модуля «WARP Сканер» (раздел «Инструменты»).
-// Доступен на всех уровнях интерфейса.
 type WarpScoutHandler struct {
 	svc *warpscout.Service
 	log *logging.ScopedLogger
