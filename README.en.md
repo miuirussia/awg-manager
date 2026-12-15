@@ -32,17 +32,16 @@ Experimental support for Sing-box has been added (vless tcp, hysteria, trojan, e
 
 ## Installation (stable version)
 
-curl is not required — the installation uses the built-in busybox wget (useful on devices with little internal storage):
+Install from GitHub Releases:
 
 ```sh
-opkg update && opkg upgrade
-wget -qO- http://repo.hoaxisr.ru/install.sh | sh
+opkg update && opkg install curl
+curl -fsSL https://raw.githubusercontent.com/miuirussia/awg-manager/develop/scripts/install.sh | sh
 ```
 
-Alternative via GitHub (HTTPS): curl is needed, since the firmware's busybox wget may not support HTTPS:
+If wget with HTTPS support is installed:
 ```sh
-opkg install curl
-curl -sL https://raw.githubusercontent.com/hoaxisr/awg-manager/develop/scripts/install.sh | sh
+wget -qO- https://raw.githubusercontent.com/miuirussia/awg-manager/develop/scripts/install.sh | sh
 ```
 
 After installation, the web interface is available at the router's address, usually on port 2222.
