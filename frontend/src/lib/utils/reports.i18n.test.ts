@@ -2,7 +2,8 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { render } from '@testing-library/svelte';
 import { flushSync } from 'svelte';
 import { locale, m } from '$lib/i18n';
-import { routerClientRows, awgmServicesRows, buildAwgmServicesSnapshot, formatAboutReport } from './about-device';
+import { routerClientRows, awgmServicesRows, buildAwgmServicesSnapshot } from './about-device';
+import { buildSuggestionIssueUrl } from './githubFeedback';
 import TermsPage from '../../routes/terms/+page.svelte';
 
 afterEach(() => {
@@ -34,23 +35,26 @@ describe('reports i18n', () => {
 		expect(ru?.label).toBe('VPN для устройств');
 		expect(ru?.value).toBe('1 вкл / 2 всего');
 		expect(routerClientRows(null)[0]).toMatchObject({ id: 'status', label: 'Статус', value: 'Не загружено' });
-		expect(formatAboutReport([]).split('\n')[0]).toBe('AWG Manager — окружение');
 
 		locale.set('en');
 		const en = awgmServicesRows(snapshot()).find((r) => r.id === 'clientRoutes');
 		expect(en?.label).toBe('VPN for devices');
 		expect(en?.value).toBe('1 on / 2 total');
 		expect(routerClientRows(null)[0]).toMatchObject({ id: 'status', label: 'Status', value: 'Not loaded' });
-		expect(formatAboutReport([]).split('\n')[0]).toBe('AWG Manager — environment');
 	});
 
 	it('шаблоны issue: заголовки Markdown на языке интерфейса', () => {
 		expect(m.diag_issue_heading_what()).toBe('## Что произошло');
 		expect(m.diag_issue_context_page({ path: '/x' })).toBe('- Страница: `/x`');
+		const ruBody = new URL(buildSuggestionIssueUrl()).searchParams.get('body');
+		expect(ruBody).toContain('## Что хотите сообщить');
 
 		locale.set('en');
 		expect(m.diag_issue_heading_what()).toBe('## What happened');
 		expect(m.diag_issue_context_page({ path: '/x' })).toBe('- Page: `/x`');
+		const enUrl = new URL(buildSuggestionIssueUrl());
+		expect(enUrl.searchParams.get('body')).toContain('## What would you like to report');
+		expect(enUrl.searchParams.get('title')).toBe('AWG Manager message or suggestion');
 	});
 
 	it('terms: страница рендерится на языке интерфейса', () => {

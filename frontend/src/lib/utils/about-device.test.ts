@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { buildAwgmServicesSnapshot, awgmServicesRows } from './about-device';
 import { GENERAL_RULES_OUTBOUND } from '$lib/types';
+import { describe, it, expect, vi } from 'vitest';
+import { buildAwgmServicesSnapshot, awgmServicesRows, collectBrowserSnapshot } from './about-device';
 
 // #663: прокси (SOCKS5/HTTP) и client routes — разные строки отчёта.
 describe('awgmServicesRows', () => {
@@ -62,5 +62,37 @@ describe('awgmServicesRows', () => {
 		const row = awgmServicesRows(snapRules).find((r) => r.label === 'Прокси для устройств');
 		expect(row?.value).toContain('По общим правилам');
 		expect(row?.value).not.toContain('__rules__');
+	});
+});
+
+// F1010: окружение уходит в файл отчёта мимо бэкендовой анонимизации.
+describe('приватность окружения в отчёте', () => {
+	it('логин панели не попадает в снимок', () => {
+		const input = {
+			theme: null,
+			settings: {} as never,
+			authDisabled: false,
+			authenticated: true,
+			login: 'admin-secret',
+			singbox: null,
+			deviceProxy: null,
+			deviceProxyRuntime: null,
+			clientRoutesTotal: 0,
+			clientRoutesEnabled: 0,
+			awgRunning: 0,
+			awgTotal: 0,
+			subscriptionsEnabled: 0,
+			subscriptionsTotal: 0,
+		} as unknown as Parameters<typeof buildAwgmServicesSnapshot>[0];
+		const snap = buildAwgmServicesSnapshot(input);
+		expect(JSON.stringify([snap, awgmServicesRows(snap)])).not.toContain('admin-secret');
+	});
+
+	it('адрес страницы без хоста (KeenDNS, публичный IP)', () => {
+		vi.stubGlobal('matchMedia', () => ({ matches: false }));
+		const snap = collectBrowserSnapshot();
+		vi.unstubAllGlobals();
+		expect(snap.pageUrl).not.toContain(location.host);
+		expect(snap.pageUrl.startsWith('/')).toBe(true);
 	});
 });
