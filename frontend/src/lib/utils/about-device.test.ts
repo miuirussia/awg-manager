@@ -1,6 +1,6 @@
 import { GENERAL_RULES_OUTBOUND } from '$lib/types';
 import { describe, it, expect, vi } from 'vitest';
-import { buildAwgmServicesSnapshot, awgmServicesRows, collectBrowserSnapshot } from './about-device';
+import { buildAwgmServicesSnapshot, awgmServicesRows, collectBrowserSnapshot, formatAwgmTheme } from './about-device';
 
 // #663: прокси (SOCKS5/HTTP) и client routes — разные строки отчёта.
 describe('awgmServicesRows', () => {
@@ -94,5 +94,12 @@ describe('приватность окружения в отчёте', () => {
 		vi.unstubAllGlobals();
 		expect(snap.pageUrl).not.toContain(location.host);
 		expect(snap.pageUrl.startsWith('/')).toBe(true);
+	});
+});
+
+describe('formatAwgmTheme', () => {
+	it('показывает выбор и фактический режим', () => {
+		expect(formatAwgmTheme({ preference: 'system', mode: 'dark' })).toBe('system (dark)');
+		expect(formatAwgmTheme(null)).toBe('—');
 	});
 });
