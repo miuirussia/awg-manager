@@ -15,6 +15,8 @@ import type {
 	PingLogEntry,
 	SpeedTestResult,
 	SystemTunnel,
+	MonitorPeriod,
+	TrafficMonitorData,
 	TunnelListItem
 } from '$lib/types';
 import type { TrafficPeriod } from './clientCore';
@@ -65,6 +67,10 @@ export class TunnelsClient extends CoreClient {
 		return this.request(
 			`/tunnels/traffic?id=${encodeURIComponent(id)}&period=${encodeURIComponent(period)}`
 		);
+	}
+
+	async getTrafficMonitor(period: MonitorPeriod): Promise<TrafficMonitorData> {
+		return this.request(`/traffic/monitor?period=${period}`);
 	}
 
 	protected async fetchDelete<T>(url: string, options: RequestInit, fallbackId: string): Promise<T> {
