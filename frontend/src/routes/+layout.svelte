@@ -25,6 +25,8 @@
 	import { feedTraffic } from '$lib/stores/traffic';
 	import { applyTraffic as singboxApplyTraffic, applyTrafficTotals as singboxApplyTrafficTotals, applyDelay as singboxApplyDelay } from '$lib/stores/singbox';
 	import { applySingboxMemory } from '$lib/stores/singboxMemory';
+	import { applySystemStats } from '$lib/stores/systemStats';
+	import { updateAvailable } from '$lib/stores/updateAvailable';
 	import { singboxRouter } from '$lib/stores/singboxRouter';
 	import { reloadStaleSingboxLists } from '$lib/stores/singboxStaleList';
 	import { fakeipTransition } from '$lib/stores/fakeipTransition';
@@ -61,6 +63,7 @@
 		currentVersion.includes('-dev')
 	);
 	const hasUpdate = $derived(updateInfo?.available ?? false);
+	$effect(() => updateAvailable.set(hasUpdate));
 
 	let disconnectSSE: (() => void) | null = null;
 	let unsubSysInfo: (() => void) | null = null;
@@ -180,6 +183,7 @@
 			onSingboxTrafficTotals: singboxApplyTrafficTotals,
 			onSingboxDelay: (data) => singboxApplyDelay(data.tag, data.delay),
 			onSingboxMemory: applySingboxMemory,
+			onSystemStats: applySystemStats,
 
 			// Geo file download progress
 			onGeoProgress: (data) => geoDownloadProgress.ingest(data),

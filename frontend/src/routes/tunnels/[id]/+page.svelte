@@ -161,7 +161,7 @@
 	async function loadTunnel() {
 		if (!tunnelId) {
 			notifications.error(m.tunnel_detail_id_missing());
-			goto('/');
+			goto('/tunnels');
 			return;
 		}
 
@@ -174,7 +174,7 @@
 			populateForm();
 		} catch (e) {
 			notifications.error(m.tunnel_detail_load_error({ message: (e as Error).message }));
-			goto('/');
+			goto('/tunnels');
 		} finally {
 			loading = false;
 		}
@@ -296,7 +296,7 @@
 			notifications.success(m.tunnel_detail_saved());
 			if (saved.needsRestart) notifications.warning(m.tunnel_detail_saved_needs_restart());
 			saved.warnings?.forEach((w) => notifications.warning(w));
-			goto('/');
+			goto('/tunnels');
 		} catch (e) {
 			notifications.error(m.tunnels_error_with_message({ message: (e as Error).message }));
 		} finally {
@@ -322,7 +322,7 @@
 				await tunnels.start(tunnelId);
 			}
 			notifications.success(isRunning ? m.tunnel_detail_saved_restarted() : m.tunnel_detail_saved_started());
-			goto('/');
+			goto('/tunnels');
 		} catch (e) {
 			const reason = (e as Error).message;
 			if (saved) notifications.warning(m.tunnel_detail_saved_not_started({ reason }));
