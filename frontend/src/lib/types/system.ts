@@ -205,13 +205,6 @@ export interface DownloadSettings {
 	routeKind?: 'direct' | 'awg' | 'iface' | 'singbox' | 'subscription';
 }
 
-export interface DNSRouteSettings {
-	autoRefreshEnabled: boolean;
-	refreshIntervalHours: number;
-	refreshMode?: string;       // "interval" (default) or "daily"
-	refreshDailyTime?: string;  // "HH:MM" 24h format
-}
-
 export interface GeoFileSettings {
 	autoRefreshEnabled: boolean;
 	refreshIntervalHours: number;
@@ -256,7 +249,6 @@ export interface Settings {
 	disableMemorySaving: boolean;
 	updates: UpdateSettings;
 	download: DownloadSettings;
-	dnsRoute: DNSRouteSettings;
 	geoFile: GeoFileSettings;
 	connectivityCheckUrl: string;
 	monitoringExcludedTunnels?: string[];

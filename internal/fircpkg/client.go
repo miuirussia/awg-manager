@@ -291,16 +291,35 @@ const maxResponseBytes = 8 << 20
 // ErrResponseTooLarge — ответ демона длиннее maxResponseBytes.
 var ErrResponseTooLarge = errors.New("response is larger than 8 MiB")
 
-// StatusError — демон ответил не 2xx. Reason — поле error его ответа (пусто,
-// если ответ не JSON); в текст ошибки не попадает: он может повторять запрос, и
-// показывать ли его, решает вызывающий.
+// StatusError — демон ответил не 2xx. Detail — текст ошибки демона
+// ({"error":"…"}); заполняется только у методов переноса правил NDMS (там
+// оператору нужна причина отказа). У остальных записей он пуст: текст
+// демона может повторять запрос. Reason хранит причину отдельно от текста ошибки.
 type StatusError struct {
 	Path   string
 	Code   int
 	Reason string
+	Detail string
 }
 
-func (e *StatusError) Error() string { return fmt.Sprintf("firc %s: HTTP %d", e.Path, e.Code) }
+func (e *StatusError) Error() string {
+	if e.Detail == "" {
+		return fmt.Sprintf("firc %s: HTTP %d", e.Path, e.Code)
+	}
+	return fmt.Sprintf("firc %s: HTTP %d: %s", e.Path, e.Code, e.Detail)
+}
+
+// errorDetail достаёт текст ошибки из поля error ответа демона; тело, не
+// похожее на {"error":…}, в ошибку не попадает.
+func errorDetail(raw []byte) string {
+	var e struct {
+		Error string `json:"error"`
+	}
+	if json.Unmarshal(raw, &e) == nil {
+		return clip(e.Error, 256)
+	}
+	return ""
+}
 
 // idShape — идентификатор группы, правила или списка у демона (firc-ui
 // types.ts: восемь шестнадцатеричных знаков). Проверяется до подстановки в путь.
@@ -350,19 +369,99 @@ func (c *Client) SyncGroup(ctx context.Context, groupID string) error {
 	return c.send(ctx, http.MethodPost, "/api/v1/groups/"+groupID+"/sync", struct{}{})
 }
 
-// send — запрос с телом JSON (nil — без тела); ответ читается и отбрасывается.
+// Iface — выход, который знает демон (GET /api/v1/system/interfaces).
+type Iface struct {
+	ID       string `json:"id"`
+	NDMSName string `json:"ndmsName"`
+}
+
+// Interfaces — GET /api/v1/system/interfaces.
+func (c *Client) Interfaces(ctx context.Context) ([]Iface, error) {
+	var out struct {
+		Interfaces []Iface `json:"interfaces"`
+	}
+	if err := c.get(ctx, "/api/v1/system/interfaces", &out); err != nil {
+		return nil, err
+	}
+	return out.Interfaces, nil
+}
+
+// NewList — подписанный список в теле создания группы.
+type NewList struct {
+	URL      string `json:"url"`
+	Interval int    `json:"interval,omitempty"`
+}
+
+// NewGroup — тело POST /groups.
+type NewGroup struct {
+	Name      string    `json:"name"`
+	Enable    bool      `json:"enable"`
+	Interface []string  `json:"interface"`
+	Rules     []NewRule `json:"rules"`
+	Lists     []NewList `json:"lists"`
+}
+
+// CreateGroup создаёт группу и сохраняет конфигурацию (save=true). Возвращает
+// id, который назначил демон.
+func (c *Client) CreateGroup(ctx context.Context, g NewGroup) (string, error) {
+	raw, err := c.sendRead(ctx, http.MethodPost, "/api/v1/groups?save=true", g, true)
+	if err != nil {
+		return "", err
+	}
+	var out struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil || !ValidID(out.ID) {
+		return "", fmt.Errorf("firc /api/v1/groups: no group id in response")
+	}
+	return out.ID, nil
+}
+
+// AddGroupRuleNoSave добавляет правило без сохранения конфигурации: для
+// пакетной догрузки, после которой один раз зовётся SaveConfig.
+func (c *Client) AddGroupRuleNoSave(ctx context.Context, groupID string, rule NewRule) error {
+	if !ValidID(groupID) {
+		return ErrBadID
+	}
+	_, err := c.sendRead(ctx, http.MethodPost, "/api/v1/groups/"+groupID+"/rules", rule, true)
+	return err
+}
+
+// SaveConfig — POST /api/v1/system/config/save.
+func (c *Client) SaveConfig(ctx context.Context) error {
+	_, err := c.sendRead(ctx, http.MethodPost, "/api/v1/system/config/save", struct{}{}, true)
+	return err
+}
+
+// DeleteGroup удаляет группу и сохраняет конфигурацию.
+func (c *Client) DeleteGroup(ctx context.Context, groupID string) error {
+	if !ValidID(groupID) {
+		return ErrBadID
+	}
+	_, err := c.sendRead(ctx, http.MethodDelete, "/api/v1/groups/"+groupID+"?save=true", nil, true)
+	return err
+}
+
+// send — запрос с телом JSON (nil — без тела); тело ответа отбрасывается.
 func (c *Client) send(ctx context.Context, method, path string, body any) error {
+	_, err := c.sendRead(ctx, method, path, body, false)
+	return err
+}
+
+// sendRead — как send, но возвращает тело ответа 2xx; withDetail кладёт текст
+// отказа демона в StatusError.Detail.
+func (c *Client) sendRead(ctx context.Context, method, path string, body any, withDetail bool) ([]byte, error) {
 	var payload io.Reader
 	if body != nil {
 		raw, err := json.Marshal(body)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		payload = bytes.NewReader(raw)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, "http://unix"+path, payload)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	req.Header.Set("Accept", "application/json")
 	if body != nil {
@@ -370,23 +469,23 @@ func (c *Client) send(ctx context.Context, method, path string, body any) error 
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return fmt.Errorf("firc %s: %w", path, err)
+		return nil, fmt.Errorf("firc %s: %w", path, err)
 	}
 	defer resp.Body.Close()
-	var refusal struct {
-		Error string `json:"error"`
+	// Читаем до лимита: это и возвращает соединение в пул, и даёт текст отказа.
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		var refusal struct {
+			Error string `json:"error"`
+		}
+		_ = json.NewDecoder(io.LimitReader(bytes.NewReader(raw), 64<<10)).Decode(&refusal)
+		se := &StatusError{Path: path, Code: resp.StatusCode, Reason: refusal.Error}
+		if withDetail {
+			se.Detail = errorDetail(raw)
+		}
+		return nil, se
 	}
-	failed := resp.StatusCode < 200 || resp.StatusCode >= 300
-	if failed {
-		// Не разобрался — причина останется пустой.
-		_ = json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&refusal)
-	}
-	// Дочитать, чтобы соединение вернулось в пул; больше лимита не читаем.
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxResponseBytes))
-	if failed {
-		return &StatusError{Path: path, Code: resp.StatusCode, Reason: refusal.Error}
-	}
-	return nil
+	return raw, nil
 }
 
 func (c *Client) get(ctx context.Context, path string, out any) error {
