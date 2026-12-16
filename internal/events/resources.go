@@ -39,8 +39,6 @@ const (
 	ResourceBypassSet     Resource = "bypass-set"
 
 	ResourceRoutingTunnels          Resource = "routing.tunnels"
-	ResourceRoutingDnsRoutes        Resource = "routing.dnsRoutes"
-	ResourceRoutingStaticRoutes     Resource = "routing.staticRoutes"
 	ResourceRoutingAccessPolicies   Resource = "routing.accessPolicies"
 	ResourceRoutingPolicyDevices    Resource = "routing.policyDevices"
 	ResourceRoutingPolicyInterfaces Resource = "routing.policyInterfaces"
@@ -64,6 +62,9 @@ const (
 	ResourceSingboxDesyncScan Resource = "singbox.router.desyncScan"
 	// ResourceObfuscatorBinaries — установка и удаление бинарей wg-obfuscator.
 	ResourceObfuscatorBinaries Resource = "obfuscator.binaries"
+	// ResourceRoutesMigration — перенос правил NDMS в группы firc: ожидание,
+	// прогноз и отчёт. Публикует RoutesMigrationHandler после run/decline.
+	ResourceRoutesMigration Resource = "routesMigration"
 )
 
 // AllResources — перечень всего набора для сверки с фронтом.
@@ -85,8 +86,6 @@ var AllResources = []Resource{
 	ResourceSingboxFakeIP,
 	ResourceBypassSet,
 	ResourceRoutingTunnels,
-	ResourceRoutingDnsRoutes,
-	ResourceRoutingStaticRoutes,
 	ResourceRoutingAccessPolicies,
 	ResourceRoutingPolicyDevices,
 	ResourceRoutingPolicyInterfaces,
@@ -98,6 +97,7 @@ var AllResources = []Resource{
 	ResourceKeenDNSCloud,
 	ResourceSingboxDesyncScan,
 	ResourceObfuscatorBinaries,
+	ResourceRoutesMigration,
 }
 
 // Publisher — минимум шины, которого хватает для подсказки инвалидации.
