@@ -84,8 +84,11 @@ func (c *Client) run(ctx context.Context, args ...string) (stdout string, exitCo
 	}
 	result, runErr := runOpkg(ctx, c.bin(), "", clientTimeout(args[0]), args)
 	stdout = strings.TrimSpace(result.Stdout)
-	if stdout == "" {
-		stdout = strings.TrimSpace(result.Stderr)
+	if stderr := strings.TrimSpace(result.Stderr); stderr != "" {
+		if stdout != "" {
+			stdout += "\n"
+		}
+		stdout += stderr
 	}
 	exitCode = 0
 	if result != nil {

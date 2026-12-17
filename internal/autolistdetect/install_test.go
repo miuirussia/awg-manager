@@ -78,6 +78,68 @@ func TestInstallRequiresAPIKey(t *testing.T) {
 	}
 }
 
+func TestServiceInstallVerifiesPackageVersion(t *testing.T) {
+	for _, tc := range []struct {
+		name, installed string
+		wantError       bool
+		disabled        bool
+	}{
+		{name: "unchanged package", installed: "2.21.4", wantError: true},
+		{name: "unchanged disabled package", installed: "2.21.4", wantError: true, disabled: true},
+		{name: "older revision", installed: "2.22.0+r4", wantError: true},
+		{name: "missing package record", wantError: true},
+		{name: "panel version", installed: "2.22.0+r5"},
+		{name: "disabled panel version", installed: "2.22.0+r5", disabled: true},
+		{name: "newer package", installed: "2.22.0+r6"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			installer, pkg, dir := testInstaller(t)
+			s := NewService()
+			s.controlPath = filepath.Join(dir, "awgmautolist.control")
+			s.SetInstaller(pkg, installer.keys, "2.22.0+r5", installer.downloadPackage)
+			s.installer.keyPath = installer.keyPath
+			s.installer.enabledPath = installer.enabledPath
+			s.installer.initPath = installer.initPath
+			if err := os.WriteFile(installer.initPath, []byte("#!/bin/sh\n"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if tc.disabled {
+				if err := os.WriteFile(installer.enabledPath, []byte("ENABLED=no\n"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			confirmed := false
+			s.installer.SetConfirm(func(_ context.Context, running bool) error {
+				confirmed = true
+				if running == tc.disabled {
+					t.Fatalf("confirmed running=%t with disabled=%t", running, tc.disabled)
+				}
+				return nil
+			})
+			install := pkg.onInstall
+			pkg.onInstall = func() {
+				install()
+				if tc.installed != "" {
+					if err := os.WriteFile(s.controlPath, []byte("Version: "+tc.installed+"\n"), 0o644); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			err := s.Install(context.Background())
+			if tc.wantError {
+				if err == nil || !strings.Contains(err.Error(), "2.22.0+r5") || !strings.Contains(err.Error(), "install output") {
+					t.Fatalf("expected version failure with opkg output, got %v", err)
+				}
+				if confirmed {
+					t.Fatal("an old running satellite was accepted as an installed update")
+				}
+			} else if err != nil || !confirmed {
+				t.Fatalf("err=%v confirmed=%t", err, confirmed)
+			}
+		})
+	}
+}
+
 func TestInstallWritesKeyAndConfirms(t *testing.T) {
 	installer, pkg, _ := testInstaller(t)
 	if err := os.WriteFile(installer.enabledPath, []byte("ENABLED=no\n"), 0o600); err != nil {
@@ -166,6 +228,7 @@ func TestAutoUpgrade(t *testing.T) {
 		s := NewService()
 		s.installer = installer
 		s.panelVersion = "2.20.3"
+		installer.verifyPackage = s.verifyInstalledPackage
 		s.controlPath = filepath.Join(dir, "awgmautolist.control")
 		write := func(v string) {
 			if err := os.WriteFile(s.controlPath, []byte("Version: "+v+"\n"), 0o644); err != nil {
@@ -200,13 +263,29 @@ func TestAutoUpgrade(t *testing.T) {
 			t.Fatalf("retried after the upgrade: %v", pkg.calls)
 		}
 	})
-	t.Run("a feed without the version stops after one attempt", func(t *testing.T) {
+	t.Run("an unchanged package is retried and reports the installed version", func(t *testing.T) {
 		s, pkg, _ := setup(t)
-		if _, err := s.AutoUpgrade(context.Background()); err == nil || !strings.Contains(err.Error(), "feed has no") {
+		if _, err := s.AutoUpgrade(context.Background()); err == nil || !strings.Contains(err.Error(), "2.20.1") || !strings.Contains(err.Error(), "2.20.3") {
 			t.Fatalf("err=%v", err)
 		}
-		if len(pkg.calls) != 2 {
+		if len(pkg.calls) != 2*autoUpgradeAttempts {
 			t.Fatalf("calls=%v", pkg.calls)
+		}
+	})
+	t.Run("an unchanged package can succeed on the next attempt", func(t *testing.T) {
+		s, pkg, write := setup(t)
+		attempts := 0
+		pkg.onInstall = func() {
+			attempts++
+			if attempts == 2 {
+				write("2.20.3")
+			}
+		}
+		if from, err := s.AutoUpgrade(context.Background()); from != "2.20.1" || err != nil {
+			t.Fatalf("from=%q err=%v", from, err)
+		}
+		if attempts != 2 {
+			t.Fatalf("attempts=%d", attempts)
 		}
 	})
 	t.Run("a locked opkg is retried until the attempts run out", func(t *testing.T) {

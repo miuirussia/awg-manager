@@ -27,6 +27,30 @@ func TestInstallFilePassesLocalPathAsOneArgument(t *testing.T) {
 	}
 }
 
+func TestInstallFilePreservesStderr(t *testing.T) {
+	for _, code := range []string{"0", "1"} {
+		t.Run(code, func(t *testing.T) {
+			dir := t.TempDir()
+			bin := filepath.Join(dir, "opkg")
+			script := "#!/bin/sh\necho 'Configuring packages.'\necho 'satellite diagnostic' >&2\nexit " + code + "\n"
+			if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			path := filepath.Join(dir, "satellite.ipk")
+			if err := os.WriteFile(path, []byte("IPK"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			out, err := (&Client{Bin: bin}).InstallFile(path)
+			if !strings.Contains(out, "Configuring packages.") || !strings.Contains(out, "satellite diagnostic") {
+				t.Fatalf("opkg output lost: %q, err=%v", out, err)
+			}
+			if (err != nil) != (code != "0") {
+				t.Fatalf("exit %s: %v", code, err)
+			}
+		})
+	}
+}
+
 func TestInstallFileRejectsInvalidPackage(t *testing.T) {
 	dir := t.TempDir()
 	empty := filepath.Join(dir, "empty.ipk")
