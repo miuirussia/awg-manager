@@ -52,6 +52,7 @@ type Installer struct {
 	keys            keySource
 	confirm         func(ctx context.Context, running bool) error
 	downloadPackage func(context.Context, string) error
+	verifyPackage   func() error
 
 	keyPath     string
 	enabledPath string
@@ -80,6 +81,7 @@ func (s *Service) SetInstaller(
 ) {
 	installer := NewInstaller(pkg, keys)
 	installer.downloadPackage = downloadPackage
+	installer.verifyPackage = s.verifyInstalledPackage
 	installer.SetConfirm(s.confirmState)
 	s.installer = installer
 	s.panelVersion = panelVersion
@@ -106,6 +108,17 @@ func (s *Service) packageState() (version string, outdated bool) {
 		}
 	}
 	return version, version != "" && semver.CompareWithRevision(version, s.panelVersion) < 0
+}
+
+func (s *Service) verifyInstalledPackage() error {
+	version, outdated := s.packageState()
+	if version == "" {
+		return fmt.Errorf("не удалось определить установленную версию %s; требуется %s", PackageName, s.panelVersion)
+	}
+	if outdated {
+		return fmt.Errorf("%s остался на версии %s; требуется %s", PackageName, version, s.panelVersion)
+	}
+	return nil
 }
 
 // AutoUpgrade brings an installed, outdated satellite up to the panel
@@ -274,6 +287,9 @@ func (i *Installer) Install(ctx context.Context) error {
 		if _, err := os.Stat(i.initPath); err != nil {
 			installErr = fmt.Errorf("package installed no init script: %w", err)
 		}
+	}
+	if installErr == nil && i.verifyPackage != nil {
+		installErr = i.verifyPackage()
 	}
 	if installErr != nil {
 		err := fmt.Errorf("opkg install %s: %w: %s", PackageName, installErr, strings.TrimSpace(output))

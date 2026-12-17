@@ -201,6 +201,9 @@ func (h *AutolistHandler) Install(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.svc.Install(r.Context()); err != nil {
+		if h.log != nil {
+			h.log.Warn("install", "", err.Error())
+		}
 		status, code := autolistInstallError(err)
 		response.ErrorWithStatus(w, status, err.Error(), code)
 		return
