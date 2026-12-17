@@ -18,7 +18,7 @@
 	</div>
 	<h2>{m.nav_terminal()}</h2>
 	<p>{m.terminal_install_need()} <code>ttyd</code>.</p>
-	<p class="hint">{m.terminal_install_hint()} <code>opkg install ttyd</code></p>
+	<p class="hint">{m.terminal_install_hint()} <code>opkg install ttyd shadow-login</code></p>
 	{#if error}
 		<div class="install-error">
 			<p>{m.terminal_install_error()}</p>

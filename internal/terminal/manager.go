@@ -8,9 +8,9 @@ import (
 
 // Manager manages the ttyd terminal process lifecycle.
 type Manager interface {
-	// IsInstalled checks if ttyd binary is available on the system.
+	// IsInstalled checks if ttyd and login are available on the system.
 	IsInstalled(ctx context.Context) bool
-	// Install runs opkg install ttyd.
+	// Install installs ttyd and any missing login dependency.
 	Install(ctx context.Context) error
 	// Start launches ttyd on a free port. Returns the port number.
 	Start(ctx context.Context) (port int, err error)
