@@ -9,7 +9,7 @@
 	import { tunnelsSkeletonCount, clampSkeletonCount } from '$lib/stores/skeletonCounts';
 	import { awgTunnelTableSort, singboxTunnelTableSort } from '$lib/stores/tunnelTableSort';
 	import { PageContainer, PageHeader, EmptyState } from '$lib/components/layout';
-	import { Input } from '$lib/components/ui';
+	import { IconButton, Input } from '$lib/components/ui';
 	import { AwgSection, SystemSection, ExternalSection } from '$lib/components/tunnels';
 	import SingboxSection from '$lib/components/tunnels/sections/SingboxSection.svelte';
 	import FircRouteSection from '$lib/components/tunnels/sections/FircRouteSection.svelte';
@@ -24,7 +24,7 @@
 		sortFilterSystemList,
 	} from '$lib/components/tunnels/tunnelPageSelectors';
 	import { tunnelEngineVisibility, shouldShowSingboxListTab } from '$lib/utils/tunnelTabVisibility';
-	import { TriangleAlert } from 'lucide-svelte';
+	import { TriangleAlert, X } from 'lucide-svelte';
 	import { m } from '$lib/i18n';
 	import { TunnelsPageState } from './tunnelsPageState.svelte';
 
@@ -54,8 +54,9 @@
 
 	// Ждём и системную информацию, и первый снимок туннелей — иначе мигает пустой список.
 	const loading = $derived(!sysInfo || tunnelSnap.status === 'idle' || tunnelSnap.status === 'loading');
+	let unsupportedDismissed = $state(false);
 	const showUnsupportedBlock = $derived(
-		sysInfo !== null && !sysInfo.kernelModuleExists && !sysInfo.kernelModuleLoaded && !sysInfo.backendAvailability?.nativewg,
+		!unsupportedDismissed && sysInfo !== null && !sysInfo.kernelModuleExists && !sysInfo.kernelModuleLoaded && !sysInfo.backendAvailability?.nativewg,
 	);
 
 	// Память формы скелетона: число туннелей прошлого визита.
@@ -154,6 +155,10 @@
 	<title>{m.tunnels_page_title()}</title>
 </svelte:head>
 
+<svelte:window onkeydown={(event) => {
+	if (showUnsupportedBlock && event.key === 'Escape') unsupportedDismissed = true;
+}} />
+
 <PageContainer width="full">
 	<PageHeader title={m.tunnels_page_heading()} description={m.tunnels_page_desc()} />
 	{#if loading}
@@ -218,6 +223,11 @@
 {#if showUnsupportedBlock}
 	<div class="unsupported-overlay">
 		<div class="unsupported-card">
+			<div class="unsupported-close">
+				<IconButton ariaLabel={m.common_close()} size="md" onclick={() => (unsupportedDismissed = true)}>
+					<X size={20} aria-hidden="true" />
+				</IconButton>
+			</div>
 			<div class="unsupported-icon">
 				<TriangleAlert size={48} strokeWidth={1.5} aria-hidden="true" />
 			</div>
@@ -256,6 +266,7 @@
 	}
 
 	.unsupported-card {
+		position: relative;
 		background: var(--color-bg-primary);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius);
@@ -267,6 +278,12 @@
 		flex-direction: column;
 		align-items: center;
 		gap: 1rem;
+	}
+
+	.unsupported-close {
+		position: absolute;
+		top: 0.5rem;
+		right: 0.5rem;
 	}
 
 	.unsupported-icon {
