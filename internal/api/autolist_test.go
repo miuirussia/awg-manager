@@ -6,11 +6,30 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/hoaxisr/awg-manager/internal/autolistdetect"
+	"github.com/hoaxisr/awg-manager/internal/logging"
 )
+
+func TestAutolistInstallFailureIsLogged(t *testing.T) {
+	h := NewAutolistHandler(autolistdetect.NewService())
+	recorder := &autolistLogRecorder{}
+	h.SetLogger(recorder)
+	rr := httptest.NewRecorder()
+	h.Install(rr, httptest.NewRequest(http.MethodPost, "/api/autolist/install", nil))
+	if rr.Code != http.StatusInternalServerError {
+		t.Fatalf("status=%d body=%s", rr.Code, rr.Body.String())
+	}
+	if lines := recorder.lines(); len(lines) != 1 || !strings.Contains(lines[0], "installer is not configured") {
+		t.Fatalf("installation failure was not logged: %v", lines)
+	}
+	if recorder.actions[0] != "install" || recorder.subgroups[0] != logging.SubAutolist {
+		t.Fatalf("unexpected log action=%q subgroup=%q", recorder.actions[0], recorder.subgroups[0])
+	}
+}
 
 // newAutolistStatusHandler — Status-хендлер с подменённой проверкой снимка.
 func newAutolistStatusHandler(t *testing.T, probe func(context.Context) (bool, time.Time, error)) *AutolistHandler {

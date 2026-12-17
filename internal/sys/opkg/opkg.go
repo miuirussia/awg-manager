@@ -73,8 +73,11 @@ func (c *Client) run(args ...string) (stdout string, exitCode int, err error) {
 	defer cancel()
 	result, runErr := exec.Run(ctx, c.bin(), args...)
 	stdout = strings.TrimSpace(result.Stdout)
-	if stdout == "" {
-		stdout = strings.TrimSpace(result.Stderr)
+	if stderr := strings.TrimSpace(result.Stderr); stderr != "" {
+		if stdout != "" {
+			stdout += "\n"
+		}
+		stdout += stderr
 	}
 	exitCode = 0
 	if result != nil {

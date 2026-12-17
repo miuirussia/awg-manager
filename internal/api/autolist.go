@@ -198,6 +198,9 @@ func (h *AutolistHandler) Install(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.svc.Install(r.Context()); err != nil {
+		if h.log != nil {
+			h.log.Warn("install", "", err.Error())
+		}
 		if errors.Is(err, autolistdetect.ErrNeedApiKey) {
 			response.ErrorWithStatus(w, http.StatusConflict, err.Error(), "AUTOLIST_NEED_API_KEY")
 			return
