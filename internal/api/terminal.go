@@ -135,7 +135,7 @@ func (h *TerminalHandler) Start(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !h.manager.IsInstalled(r.Context()) {
-		response.Error(w, "ttyd is not installed", "NOT_INSTALLED")
+		response.Error(w, "Terminal dependencies are not installed (ttyd and login are required)", "NOT_INSTALLED")
 		return
 	}
 	h.log.AppLog(logging.LevelInfo, "terminal", "", "start", "ttyd", "start requested via API")

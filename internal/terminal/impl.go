@@ -23,10 +23,11 @@ const (
 	// nechistogo-zавершённых awg-manager runs occupy slots one-by-one,
 	// up to 10 zombies. With a fixed port + killOrphanTtyd at startup,
 	// at most one ttyd process exists at any time.
-	ttydPort    = 7681
-	ttydBinary  = "ttyd"
-	loginBinary = "login"
-	opkgBinary  = "opkg"
+	ttydPort     = 7681
+	ttydBinary   = "ttyd"
+	loginBinary  = "login"
+	loginPackage = "shadow-login"
+	opkgBinary   = "opkg"
 	// First start after opkg install can be noticeably slower on some Keenetic models.
 	startTimeout = 10 * time.Second
 	// Retry once to hide transient cold-start failures without masking persistent errors.
@@ -38,6 +39,13 @@ const (
 	logSubgroup = ""
 )
 
+var loginCandidates = []string{
+	"/bin/login",
+	"/usr/bin/login",
+	"/opt/bin/login",
+	loginBinary,
+}
+
 // ManagerImpl implements the Manager interface.
 type ManagerImpl struct {
 	log           logging.AppLogger
@@ -47,19 +55,33 @@ type ManagerImpl struct {
 	sessionActive bool
 }
 
-// IsInstalled checks if ttyd is available via PATH lookup.
+// IsInstalled checks that both ttyd and its login command are available.
 func (m *ManagerImpl) IsInstalled(ctx context.Context) bool {
-	_, err := exec.LookPath(ttydBinary)
+	if _, err := exec.LookPath(ttydBinary); err != nil {
+		return false
+	}
+	_, err := resolveLoginBinary()
 	return err == nil
 }
 
-// Install runs opkg update and opkg install ttyd.
+// Install installs ttyd and supplies login on firmware that does not include it.
 func (m *ManagerImpl) Install(ctx context.Context) error {
-	m.log.AppLog(logging.LevelInfo, logGroup, logSubgroup, "install", "ttyd", "installing ttyd via opkg")
-	output, err := opkg.InstallFresh(ctx, opkgBinary, "ttyd")
+	packages := []string{ttydBinary}
+	if _, err := resolveLoginBinary(); err != nil {
+		packages = append(packages, loginPackage)
+	}
+	target := strings.Join(packages, " ")
+	m.log.AppLog(logging.LevelInfo, logGroup, logSubgroup, "install", "ttyd", "installing "+target+" via opkg")
+	output, err := opkg.InstallFresh(ctx, opkgBinary, packages...)
 	if err != nil {
 		m.log.AppLog(logging.LevelWarn, logGroup, logSubgroup, "install", "ttyd", "opkg install failed: "+output)
-		return fmt.Errorf("opkg install ttyd failed: %w: %.2048s", err, output)
+		return fmt.Errorf("opkg install %s failed: %w: %.2048s", target, err, output)
+	}
+	if _, err := exec.LookPath(ttydBinary); err != nil {
+		return fmt.Errorf("ttyd is unavailable after installation: %w", err)
+	}
+	if _, err := resolveLoginBinary(); err != nil {
+		return err
 	}
 	m.log.AppLog(logging.LevelInfo, logGroup, logSubgroup, "install", "ttyd", "ttyd installed successfully")
 	return nil
@@ -75,6 +97,14 @@ func (m *ManagerImpl) Start(ctx context.Context) (int, error) {
 	if m.cmd != nil {
 		m.log.AppLog(logging.LevelInfo, logGroup, logSubgroup, "start", "ttyd", fmt.Sprintf("already running on port %d", m.port))
 		return m.port, nil // already running
+	}
+
+	// ttyd binds its port before executing login for the first WebSocket client.
+	// Validate the command now so a missing login cannot look like a ready terminal.
+	loginPath, err := resolveLoginBinary()
+	if err != nil {
+		m.log.AppLog(logging.LevelWarn, logGroup, logSubgroup, "start", "ttyd", err.Error())
+		return 0, err
 	}
 
 	// Reap orphan ttyd zombies before claiming the port. No-op on success
@@ -101,7 +131,6 @@ func (m *ManagerImpl) Start(ctx context.Context) (int, error) {
 
 		// Collect ttyd output so API errors include real failure reason (not generic timeout).
 		output := &syncBuffer{}
-		loginPath := resolveLoginBinary()
 		// `-d 3` keeps the lws log mask at ERR|WARN only. Without it the
 		// default mask includes NOTICE, and Entware's libwebsockets build
 		// emits N-level messages straight into syslog (router log) —
@@ -235,21 +264,14 @@ func summarizeOutput(output string) string {
 
 // resolveLoginBinary finds a login executable across firmware variants.
 // Path layout differs between routers (/bin, /usr/bin, /opt/bin), so avoid hardcoding one path.
-func resolveLoginBinary() string {
-	candidates := []string{
-		"/bin/login",
-		"/usr/bin/login",
-		"/opt/bin/login",
-		loginBinary, // PATH fallback
-	}
-
-	for _, candidate := range candidates {
+func resolveLoginBinary() (string, error) {
+	for _, candidate := range loginCandidates {
 		if path, err := exec.LookPath(candidate); err == nil {
-			return path
+			return path, nil
 		}
 	}
 
-	return loginBinary
+	return "", fmt.Errorf("login executable not found; install it with 'opkg install %s': %w", loginPackage, exec.ErrNotFound)
 }
 
 // syncBuffer is a tiny concurrent-safe buffer for ttyd stdout/stderr capture.
