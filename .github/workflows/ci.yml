@@ -56,7 +56,7 @@ jobs:
         with:
           go-version: 1.26.4
 
-      - name: Check kernel module variants and packaging
+      - name: Check kernel module patcher and packaging
         run: |
           set -euo pipefail
           python3 scripts/prepare-kmod-variants.py --check
