@@ -128,17 +128,22 @@ func NewKmodManager(appLogger logging.AppLogger) *KmodManager {
 // KN-2010, KN-3811) were bit-exact duplicates of their SoC defaults, so
 // they are no longer shipped either.
 func (km *KmodManager) resolveKoPath() (string, error) {
-	path, how, err := resolveKoPathFor("awg_proxy", kmod.DetectModel(), kmod.DetectSoC(), func(p string) bool {
-		_, err := os.Stat(p)
-		return err == nil
-	})
+	path, how, err := resolveKoPathFor(
+		"awg_proxy",
+		kmod.DetectModel(),
+		kmod.DetectSoC(),
+		func(p string) bool {
+			_, err := os.Stat(kmod.KernelModulePath(p))
+			return err == nil
+		},
+	)
 	if err != nil {
 		return "", err
 	}
 	if how != "" {
 		km.appLog.Info("select-binary", how, "using "+filepath.Base(path))
 	}
-	return path, nil
+	return kmod.KernelModulePath(path), nil
 }
 
 // socsCoveredByArchDefault — SoC, чей kernel-ABI совпадает со сборкой, которую

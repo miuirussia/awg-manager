@@ -65,9 +65,9 @@ func New() *Loader {
 	}
 
 	// Resolve module path:
-	// 1. New flat path first (downloaded per-model modules)
+	// 1. Current-kernel variant, then the flat per-model module
 	// 2. Old SoC-based path as fallback (upgrading from bundled IPK)
-	newPath := filepath.Join(ModulesDir, "amneziawg.ko")
+	newPath := KernelModulePath(filepath.Join(ModulesDir, "amneziawg.ko"))
 	if _, err := os.Stat(newPath); err == nil {
 		l.modulePath = newPath
 		return l
@@ -259,7 +259,7 @@ func (l *Loader) GetLoadError() string {
 
 // OnDiskVersion returns the version string stored on disk, or "" if unknown.
 func (l *Loader) OnDiskVersion() string {
-	return readVersion()
+	return readVersionAt(l.metadataDir())
 }
 
 // LoadedVersion returns the version of the module currently in the kernel, or
@@ -312,7 +312,7 @@ func (l *Loader) EnsureModule(ctx context.Context) (err error) {
 	// получает метку при ближайшем обновлении пакета (selectBundledModule).
 	// Модель не определилась (NDMS не ответил) — сверять не с чем.
 	if l.ModuleExists() {
-		if owner := readModel(); owner != "" && l.model != "" && moduleGroup(owner) != moduleGroup(l.model) {
+		if owner := readModelAt(l.metadataDir()); owner != "" && l.model != "" && moduleGroup(owner) != moduleGroup(l.model) {
 			return fmt.Errorf("kernel module on disk was not selected for model %s (marker: %q) — refusing to load it: the file came from another router; delete %s or reinstall the awg-manager package", l.model, owner, l.modulePath)
 		}
 		return l.Load(ctx)
@@ -325,85 +325,70 @@ func (l *Loader) EnsureModule(ctx context.Context) (err error) {
 	return fmt.Errorf("no kernel module for model %s", l.model)
 }
 
-// selectBundledModule checks BundledDir for a per-model .ko matching this router,
-// copies it to ModulesDir/amneziawg.ko, writes the version file, and removes BundledDir.
-// This is a one-shot operation after IPK install/upgrade.
+// selectBundledModule keeps the model's variants for all bundled kernels, so
+// firmware upgrades and downgrades do not require reinstalling the package.
 func (l *Loader) selectBundledModule() {
 	entries, err := os.ReadDir(BundledDir())
-	if err != nil {
-		return // no bundled dir — normal restart
-	}
-
-	if l.model == "" {
-		// Can't select without knowing the model; leave bundled for next attempt
+	if err != nil || l.model == "" {
 		return
 	}
 
-	// Find amneziawg-{model}.ko, falling back to alias if defined.
-	// E.g. KN-4110 has no dedicated .ko but uses KN-3811's module.
-	koName := fmt.Sprintf("amneziawg-%s.ko", l.model)
-	var found string
-	for _, e := range entries {
-		if e.Name() == koName {
-			found = filepath.Join(BundledDir(), koName)
-			break
-		}
-	}
-	if found == "" {
-		if alias, ok := modelAlias[l.model]; ok {
-			aliasName := fmt.Sprintf("amneziawg-%s.ko", alias)
-			for _, e := range entries {
-				if e.Name() == aliasName {
-					found = filepath.Join(BundledDir(), aliasName)
-					break
-				}
-			}
+	dirs := []string{""}
+	for _, entry := range entries {
+		if entry.IsDir() && isKernelDirectory(entry.Name()) {
+			dirs = append(dirs, entry.Name())
 		}
 	}
 
-	if found == "" {
-		// No match for this model — clean up bundled dir anyway.
-		// Worth a line in the journal: the models dropped from the shipped set
-		// land here, and without it the router silently keeps whatever module
-		// it already has (or none at all on a fresh install).
-		//
-		// Модуль, что уже стоит без метки, остаётся в работе — отмечаем его
-		// этой моделью: дальнейший перенос /opt на другую модель он не пройдёт.
-		if l.ModuleExists() && readModel() == "" {
-			_ = writeModel(l.model)
+	matched := false
+	for _, dir := range dirs {
+		sourceDir := filepath.Join(BundledDir(), dir)
+		found := l.bundledModuleIn(sourceDir)
+		if found == "" {
+			continue
+		}
+		matched = true
+		targetDir := filepath.Join(ModulesDir, dir)
+		target := filepath.Join(targetDir, "amneziawg.ko")
+		if err := copyFile(found, target); err != nil {
+			return // keep the bundle for a retry
+		}
+		if data, err := os.ReadFile(filepath.Join(sourceDir, "version")); err == nil {
+			_ = writeVersionAt(targetDir, strings.TrimSpace(string(data)))
+		}
+		if err := writeModelAt(targetDir, l.model); err != nil {
+			_ = os.Remove(filepath.Join(targetDir, modelFile))
+		}
+		l.modulePath = KernelModulePath(filepath.Join(ModulesDir, "amneziawg.ko"))
+	}
+
+	if !matched {
+		// Preserve an existing module for models outside the bundled set.
+		if l.ModuleExists() && readModelAt(l.metadataDir()) == "" {
+			_ = writeModelAt(l.metadataDir(), l.model)
 		}
 		if l.Warn != nil {
-			l.Warn(fmt.Sprintf("no bundled kernel module for model %s — kernel mode works only if a module is already installed", l.model))
+			l.Warn(fmt.Sprintf(
+				"no bundled kernel module for model %s — kernel mode works only if a module is already installed",
+				l.model,
+			))
 		}
-		os.RemoveAll(BundledDir())
-		return
 	}
+	_ = os.RemoveAll(BundledDir())
+}
 
-	// Copy bundled .ko → active module. Метка трогается только после удачного
-	// копирования: упади копия — прежняя (возможно, чужая) метка обязана
-	// остаться при прежнем модуле, иначе EnsureModule загрузил бы его (#953).
-	targetPath := filepath.Join(ModulesDir, "amneziawg.ko")
-	if err := copyFile(found, targetPath); err != nil {
-		return
+func (l *Loader) bundledModuleIn(dir string) string {
+	models := []string{l.model}
+	if alias, ok := modelAlias[l.model]; ok {
+		models = append(models, alias)
 	}
-
-	// Write version from bundled/version file
-	versionPath := filepath.Join(BundledDir(), "version")
-	if data, err := os.ReadFile(versionPath); err == nil {
-		_ = writeVersion(strings.TrimSpace(string(data)))
+	for _, model := range models {
+		path := filepath.Join(dir, "amneziawg-"+model+".ko")
+		if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() {
+			return path
+		}
 	}
-	// Метка модели: по ней EnsureModule отказывает модулю другой группы. Не
-	// записалась — снимаем прежнюю: модуль уже свой, а чужая метка при нём
-	// запретила бы загрузку. Без метки модуль грузится как прежде.
-	if err := writeModel(l.model); err != nil {
-		_ = os.Remove(filepath.Join(ModulesDir, modelFile))
-	}
-
-	// Update module path
-	l.modulePath = targetPath
-
-	// Clean up — bundled dir no longer needed
-	os.RemoveAll(BundledDir())
+	return ""
 }
 
 // copyFile copies src to dst atomically (write to .tmp, fsync, then rename).

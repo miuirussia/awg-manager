@@ -21,7 +21,11 @@ const (
 // fsync после сбоя питания метка может оказаться пустой — это «метки нет»,
 // модуль грузится как прежде.
 func writeModel(model string) error {
-	path := filepath.Join(ModulesDir, modelFile)
+	return writeModelAt(ModulesDir, model)
+}
+
+func writeModelAt(dir, model string) error {
+	path := filepath.Join(dir, modelFile)
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, []byte(model), 0644); err != nil {
 		return err
@@ -30,7 +34,11 @@ func writeModel(model string) error {
 }
 
 func readModel() string {
-	data, err := os.ReadFile(filepath.Join(ModulesDir, modelFile))
+	return readModelAt(ModulesDir)
+}
+
+func readModelAt(dir string) string {
+	data, err := os.ReadFile(filepath.Join(dir, modelFile))
 	if err != nil {
 		return ""
 	}
@@ -38,15 +46,23 @@ func readModel() string {
 }
 
 func writeVersion(version string) error {
-	if err := os.MkdirAll(ModulesDir, 0755); err != nil {
+	return writeVersionAt(ModulesDir, version)
+}
+
+func writeVersionAt(dir, version string) error {
+	if err := os.MkdirAll(dir, 0755); err != nil {
 		return err
 	}
-	path := filepath.Join(ModulesDir, versionFile)
+	path := filepath.Join(dir, versionFile)
 	return os.WriteFile(path, []byte(version), 0644)
 }
 
 func readVersion() string {
-	path := filepath.Join(ModulesDir, versionFile)
+	return readVersionAt(ModulesDir)
+}
+
+func readVersionAt(dir string) string {
+	path := filepath.Join(dir, versionFile)
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return ""

@@ -56,6 +56,13 @@ jobs:
         with:
           go-version: 1.26.4
 
+      - name: Check kernel module variants and packaging
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare-kmod-variants.py --check
+          python3 -B -m unittest discover -s scripts/tests -p 'test_kmod_variants.py'
+          bash scripts/tests/bundle-kmods.sh
+
       - name: gofmt
         # vendor/ — чужой код как есть, его не форматируем.
         run: |

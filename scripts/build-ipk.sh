@@ -34,51 +34,8 @@ else
     ENTWARE_ARCH="$1"
 fi
 
-# bundle_kmods NAME OUTDIR DEST — модули ядра NAME в IPK: arch-default как
-# NAME.ko + SoC-файлы NAME-<soc>.ko той же разрядности/порядка байт.
-# Общая раскладка awg_proxy и awgm_relay.
-bundle_kmods() {
-    local name="$1" outdir="$2" dest="$3"
-    local count=0 default
-
-    case "$ENTWARE_ARCH" in
-        mipsel-3.4) default="$outdir/${name}-mt7621.ko" ;;
-        mips-3.4)   default="$outdir/${name}-mips.ko" ;;
-        aarch64-3.10) default="$outdir/${name}-arm64.ko" ;;
-    esac
-    if [[ -f "$default" ]]; then
-        mkdir -p "$dest"
-        cp "$default" "$dest/${name}.ko"
-        count=$((count + 1))
-        echo "Bundled ${name}.ko default ($(basename "$default"))"
-    else
-        echo "WARNING: $default not found, IPK will have no ${name} module"
-    fi
-
-    local ko filetype match koname
-    for ko in "$outdir/${name}"-*.ko; do
-        [[ -f "$ko" ]] || continue
-        case "$(basename "$ko")" in
-            "${name}-mips.ko"|"${name}-arm64.ko") continue ;;
-        esac
-        filetype=$(file -b "$ko")
-        match=false
-        case "$ENTWARE_ARCH" in
-            mipsel-3.4)   [[ "$filetype" == *"LSB"*"MIPS"* ]] && match=true ;;
-            mips-3.4)     [[ "$filetype" == *"MSB"*"MIPS"* ]] && match=true ;;
-            aarch64-3.10) [[ "$filetype" == *"aarch64"* ]]     && match=true ;;
-        esac
-        if $match; then
-            koname=$(basename "$ko" .ko | sed "s/${name}-//")
-            mkdir -p "$dest"
-            cp "$ko" "$dest/${name}-${koname}.ko"
-            count=$((count + 1))
-            echo "Bundled ${name} override: ${koname}"
-        fi
-    done
-
-    echo "Total ${name} modules bundled: $count"
-}
+source "$SCRIPT_DIR/lib/bundle-kmods.sh"
+python3 "$SCRIPT_DIR/prepare-kmod-variants.py" --check
 
 build_ipk_one() {
     local ENTWARE_ARCH="$1"
@@ -182,34 +139,7 @@ build_ipk_one() {
         exit 1
     fi
     local BUNDLED_DIR="$IPK_ROOT/opt/etc/awg-manager/modules/bundled"
-    local KMOD_COUNT=0
-
-    if ls "$PROJECT_ROOT/prebuilt/kmod"/amneziawg-*.ko &>/dev/null; then
-        mkdir -p "$BUNDLED_DIR"
-        for ko in "$PROJECT_ROOT/prebuilt/kmod"/amneziawg-*.ko; do
-            local filetype
-            filetype=$(file -b "$ko")
-            local match=false
-            case "$ENTWARE_ARCH" in
-                mipsel-3.4)   [[ "$filetype" == *"LSB"*"MIPS"* ]] && match=true ;;
-                mips-3.4)     [[ "$filetype" == *"MSB"*"MIPS"* ]] && match=true ;;
-                aarch64-3.10) [[ "$filetype" == *"aarch64"* ]]     && match=true ;;
-            esac
-            if $match; then
-                cp "$ko" "$BUNDLED_DIR/"
-                KMOD_COUNT=$((KMOD_COUNT + 1))
-            fi
-        done
-        if [[ $KMOD_COUNT -gt 0 ]]; then
-            echo "$KMOD_VERSION" > "$BUNDLED_DIR/version"
-            echo "Bundled $KMOD_COUNT kernel modules (kmod $KMOD_VERSION) for $ENTWARE_ARCH"
-        else
-            echo "WARNING: No kernel modules matched architecture $ENTWARE_ARCH"
-            rmdir "$BUNDLED_DIR" 2>/dev/null || true
-        fi
-    else
-        echo "WARNING: No prebuilt/kmod/*.ko files found, IPK will have no bundled modules"
-    fi
+    bundle_amneziawg "$PROJECT_ROOT/prebuilt/kmod" "$BUNDLED_DIR" "$KMOD_VERSION"
 
     local MODULES_DIR="$IPK_ROOT/opt/etc/awg-manager/modules"
     bundle_kmods awg_proxy kmod/awg-proxy/out "$MODULES_DIR"

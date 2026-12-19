@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -141,6 +142,38 @@ func TestRelayKoPath(t *testing.T) {
 	all := func(string) bool { return true }
 	if p, err := relayKoPath("KN-1810", kmod.SoCMT7621, all); err != nil || p == "" {
 		t.Fatalf("файл есть: %q %v", p, err)
+	}
+}
+
+func TestRelayKoPathSelectsKernelAndSoC(t *testing.T) {
+	release := osdetect.KernelRelease()
+	if release == "" {
+		t.Skip("requires uname support")
+	}
+	previous := kmod.ModulesDir
+	kmod.ModulesDir = t.TempDir()
+	t.Cleanup(func() { kmod.ModulesDir = previous })
+	variant := filepath.Join(kmod.ModulesDir, release, "awgm_relay-mt7622.ko")
+	if err := os.MkdirAll(filepath.Dir(variant), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(variant, []byte("vermagic="+release+" SMP\x00"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	exists := func(path string) bool { _, err := os.Stat(path); return err == nil }
+	path, err := relayKoPath("KN-1811", kmod.SoCMT7622, exists)
+	if err != nil || path != variant {
+		t.Fatalf("path=%q err=%v, want SoC variant %q", path, err, variant)
+	}
+	if err := os.Remove(variant); err != nil {
+		t.Fatal(err)
+	}
+	foreign := filepath.Join(kmod.ModulesDir, release, "awgm_relay.ko")
+	if err := os.WriteFile(foreign, []byte("vermagic="+release+" SMP\x00"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := relayKoPath("KN-1811", kmod.SoCMT7622, exists); err == nil {
+		t.Fatal("foreign arch-default accepted when SoC variant is absent")
 	}
 }
 
