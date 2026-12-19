@@ -60,6 +60,31 @@ func newEnsureLoadedTestKM(loaded bool) (*KmodManager, *procStub, *fakeRunner) {
 	return km, stub, fr
 }
 
+func TestEnsureLoadedSelectsKernelVariant(t *testing.T) {
+	release := osdetect.KernelRelease()
+	if release == "" {
+		t.Skip("requires uname support")
+	}
+	previous := kmod.ModulesDir
+	kmod.ModulesDir = t.TempDir()
+	t.Cleanup(func() { kmod.ModulesDir = previous })
+	variant := filepath.Join(kmod.ModulesDir, release, "awg_proxy.ko")
+	if err := os.MkdirAll(filepath.Dir(variant), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(variant, []byte("vermagic="+release+" SMP\x00"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	km, _, runner := newEnsureLoadedTestKM(false)
+	km.koPath = ""
+	if err := km.EnsureLoaded(); err != nil {
+		t.Fatal(err)
+	}
+	if calls := runner.callsWith("insmod"); len(calls) != 1 || calls[0] != "insmod "+variant {
+		t.Fatalf("insmod calls = %v, want the kernel variant", calls)
+	}
+}
+
 // FIX-2: udp_tunnel/udp_tunnel6 must be preflight-loaded BEFORE insmod of
 // awg_proxy — bare insmod resolves no dependencies, and on a kernel where
 // NET_UDP_TUNNEL is modular the module would otherwise fail with

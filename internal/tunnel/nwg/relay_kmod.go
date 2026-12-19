@@ -63,10 +63,16 @@ func relayKoPath(model string, soc kmod.SoC, exists func(string) bool) (string, 
 	if model == "" || soc == kmod.SoCUnknown {
 		return "", errRelayModelUnknown
 	}
-	p, _, err := resolveKoPathFor("awgm_relay", model, soc, exists)
+	p, _, err := resolveKoPathFor(
+		"awgm_relay",
+		model,
+		soc,
+		func(path string) bool { return exists(kmod.KernelModulePath(path)) },
+	)
 	if err != nil {
 		return "", err
 	}
+	p = kmod.KernelModulePath(p)
 	if !exists(p) {
 		return "", fmt.Errorf("нет сборки awgm_relay.ko под %s/%s", model, soc)
 	}

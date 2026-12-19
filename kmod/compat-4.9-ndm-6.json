@@ -1,0 +1,377 @@
+{
+  "source_kernel": "4.9-ndm-5",
+  "target_kernel": "4.9-ndm-6",
+  "change": "Only .modinfo/vermagic changes; code, data, architecture and SoC selection stay unchanged.",
+  "validation_limits": "Static module/export/structure comparisons do not prove complete ABI or traffic compatibility. Hardware smoke tests cover NC-1812 only.",
+  "groups": [
+    {
+      "firmware_model": "KN-1011",
+      "firmware": [
+        {
+          "branch": "5.01",
+          "url": "https://osvault.keenetic.net/KN-1011/5.01/KN-1011_preview_5.01.C.8.0-2.bin",
+          "sha256": "4ac20da4649a1ba43a4397f6dbc17292eb745c69d7f24b9f126057b7002403f5"
+        },
+        {
+          "branch": "5.02",
+          "url": "https://osvault.keenetic.net/KN-1011/5.02/KN-1011_preview_5.02.B.5.0-4.bin",
+          "sha256": "85d4d52c8cb01ee2022352d37a1d914543beda8edc67286eee84fc0724a2a6a9"
+        }
+      ],
+      "stock_modules_compared": 270,
+      "stock_modules_with_identical_text": 200,
+      "dependencies_with_identical_text": [
+        "dummy.ko",
+        "ip6_udp_tunnel.ko",
+        "udp_tunnel.ko",
+        "veth.ko"
+      ],
+      "hardware_tested": false,
+      "baseline_symbols_also_unavailable": []
+    },
+    {
+      "firmware_model": "KN-1810",
+      "firmware": [
+        {
+          "branch": "5.01",
+          "url": "https://osvault.keenetic.net/KN-1810/5.01/KN-1810_preview_5.01.C.8.0-2.bin",
+          "sha256": "4a5a1e78fea36c46ef982c0a0cbd9da83976b844bb4026d427e1e33c46fa70d8"
+        },
+        {
+          "branch": "5.02",
+          "url": "https://osvault.keenetic.net/KN-1810/5.02/KN-1810_preview_5.02.B.5.0-4.bin",
+          "sha256": "a6e51fac4c441ad493816b96becb29ba6a482f0f614f9dae8f57fbd8d5cd338b"
+        }
+      ],
+      "stock_modules_compared": 269,
+      "stock_modules_with_identical_text": 202,
+      "dependencies_with_identical_text": [
+        "dummy.ko",
+        "ip6_udp_tunnel.ko",
+        "udp_tunnel.ko",
+        "veth.ko"
+      ],
+      "hardware_tested": false,
+      "baseline_symbols_also_unavailable": []
+    },
+    {
+      "firmware_model": "KN-1811",
+      "firmware": [
+        {
+          "branch": "5.01",
+          "url": "https://osvault.keenetic.net/KN-1811/5.01/KN-1811_preview_5.01.C.8.0-2.bin",
+          "sha256": "fb1cda237e6b2fafbdd624968836f90a033755bb8e6cdbba1a781724491db0aa"
+        },
+        {
+          "branch": "5.02",
+          "url": "https://osvault.keenetic.net/KN-1811/5.02/KN-1811_preview_5.02.B.5.0-4.bin",
+          "sha256": "e84c7b2e7d074e0d9269953c19ce923574b3f9783c528623b4fe2992acda0c71"
+        }
+      ],
+      "stock_modules_compared": 269,
+      "stock_modules_with_identical_text": 208,
+      "dependencies_with_identical_text": [
+        "dummy.ko",
+        "ip6_udp_tunnel.ko",
+        "udp_tunnel.ko",
+        "veth.ko",
+        "xt_TPROXY.ko"
+      ],
+      "hardware_tested": false,
+      "baseline_symbols_also_unavailable": []
+    },
+    {
+      "firmware_model": "KN-1912",
+      "firmware": [
+        {
+          "branch": "5.01",
+          "url": "https://osvault.keenetic.net/KN-1912/5.01/KN-1912_preview_5.01.C.8.0-2.bin",
+          "sha256": "287b04f348b13c86336a2ff73eea691b5b0002ce1a12a7fef93dabf11a0ee796"
+        },
+        {
+          "branch": "5.02",
+          "url": "https://osvault.keenetic.net/KN-1912/5.02/KN-1912_preview_5.02.B.5.0-4.bin",
+          "sha256": "384e769f7e8df8865a0509f9c760631ed155aa6230afaf53d4c3273ffc533e65"
+        }
+      ],
+      "stock_modules_compared": 270,
+      "stock_modules_with_identical_text": 201,
+      "dependencies_with_identical_text": [
+        "dummy.ko",
+        "ip6_udp_tunnel.ko",
+        "udp_tunnel.ko",
+        "veth.ko"
+      ],
+      "hardware_tested": false,
+      "baseline_symbols_also_unavailable": []
+    },
+    {
+      "firmware_model": "KN-2010",
+      "firmware": [
+        {
+          "branch": "5.01",
+          "url": "https://osvault.keenetic.net/KN-2010/5.01/KN-2010_preview_5.01.C.8.0-2.bin",
+          "sha256": "1675ea9a625757068ea358c4032d251134b9f36f13be44d523c9a40bbb1f568a"
+        },
+        {
+          "branch": "5.02",
+          "url": "https://osvault.keenetic.net/KN-2010/5.02/KN-2010_preview_5.02.B.5.0-4.bin",
+          "sha256": "df57cfd939c4ca1279d5db609980028214177a00553f5e71ffbeaae41440f24a"
+        }
+      ],
+      "stock_modules_compared": 270,
+      "stock_modules_with_identical_text": 201,
+      "dependencies_with_identical_text": [
+        "dummy.ko",
+        "ip6_udp_tunnel.ko",
+        "udp_tunnel.ko",
+        "veth.ko"
+      ],
+      "hardware_tested": false,
+      "baseline_symbols_also_unavailable": []
+    },
+    {
+      "firmware_model": "KN-2112",
+      "firmware": [
+        {
+          "branch": "5.01",
+          "url": "https://osvault.keenetic.net/KN-2112/5.01/KN-2112_preview_5.01.C.8.0-2.bin",
+          "sha256": "57d4fbf3ba688cecc078697382b08db9424c6b3ac71a395e2d12f723ace67883"
+        },
+        {
+          "branch": "5.02",
+          "url": "https://osvault.keenetic.net/KN-2112/5.02/KN-2112_stable_5.2.2_5.02.C.2.0-1.bin",
+          "sha256": "236c75e2acb91b6fccc5a19f22219e0ad6209922f4d6cc2028a722fd58a07b49"
+        }
+      ],
+      "stock_modules_compared": 271,
+      "stock_modules_with_identical_text": 199,
+      "dependencies_with_identical_text": [
+        "dummy.ko",
+        "ip6_udp_tunnel.ko",
+        "udp_tunnel.ko",
+        "veth.ko"
+      ],
+      "hardware_tested": false,
+      "baseline_symbols_also_unavailable": []
+    },
+    {
+      "firmware_model": "KN-3811",
+      "firmware": [
+        {
+          "branch": "5.01",
+          "url": "https://osvault.keenetic.net/KN-3811/5.01/KN-3811_preview_5.01.C.8.0-2.bin",
+          "sha256": "3177e8c129fc0530d76cf72634ea10d57e60d9e1890ae396b9885be8830dfcd8"
+        },
+        {
+          "branch": "5.02",
+          "url": "https://osvault.keenetic.net/KN-3811/5.02/KN-3811_preview_5.02.B.5.0-4.bin",
+          "sha256": "e125930c62e327e6b63e307ddbb6c72070f03f42bdbc02a79638e7575e55d2b8"
+        }
+      ],
+      "stock_modules_compared": 269,
+      "stock_modules_with_identical_text": 209,
+      "dependencies_with_identical_text": [
+        "dummy.ko",
+        "ip6_udp_tunnel.ko",
+        "udp_tunnel.ko",
+        "veth.ko",
+        "xt_TPROXY.ko"
+      ],
+      "hardware_tested": false,
+      "baseline_symbols_also_unavailable": []
+    },
+    {
+      "firmware_model": "NC-1213",
+      "firmware": [
+        {
+          "branch": "5.01",
+          "url": "https://osvault.netcraze.ru/NC-1213/5.01/NC-1213_preview_5.01.C.8.0-2.bin",
+          "sha256": "db6f5a9e7a37ecf40397f53e9adc512d6747d0d04f2c56691f32d013098fd3a9"
+        },
+        {
+          "branch": "5.02",
+          "url": "https://osvault.netcraze.ru/NC-1213/5.02/NC-1213_preview_5.02.B.5.0-4.bin",
+          "sha256": "a6e8d63f26100650db6ef7ab033fcff6371d001eb74e0203c6482d2381495b5c"
+        }
+      ],
+      "stock_modules_compared": 66,
+      "stock_modules_with_identical_text": 47,
+      "dependencies_with_identical_text": [
+        "dummy.ko",
+        "ip6_udp_tunnel.ko",
+        "udp_tunnel.ko",
+        "veth.ko"
+      ],
+      "hardware_tested": false,
+      "baseline_symbols_also_unavailable": [
+        "get_seconds",
+        "hex_to_bin",
+        "kernel_getsockname",
+        "kernel_recvmsg",
+        "setup_udp_tunnel_sock",
+        "udp_sock_create4",
+        "udp_sock_create6",
+        "udp_tunnel6_xmit_skb",
+        "udp_tunnel_sock_release",
+        "udp_tunnel_xmit_skb"
+      ]
+    },
+    {
+      "firmware_model": "NC-1812",
+      "source_firmware": {
+        "version": "5.01.C.8.0-2",
+        "kernel": "4.9-ndm-5",
+        "source": "https://osvault.netcraze.ru/NC-1812/5.01/NC-1812_preview_5.01.C.8.0-2.bin",
+        "sha256": "373ad0466891a598d603352a75dcf1455460a46aa6985c5697fa10a8143f38de"
+      },
+      "target_kernel_sha256": "a6c3fd6a4939655ac49d892b6714e80edc857fd382364d0323aa043cedc72c2b",
+      "stock_modules_compared": 213,
+      "stock_modules_with_identical_text": 156,
+      "hardware_tested": true,
+      "hardware_test_scope": "load/unload all three modules; create/up/netlink/down/delete an AmneziaWG interface; no tunnel traffic or long-duration test"
+    }
+  ],
+  "modules": [
+    {
+      "path": "kmod/awg-proxy/out/awg_proxy-KN-1011.ko",
+      "source_sha256": "8cfe60df2b23bde684fa14ff2bd8c0176b621f88ef1991c7160a974317d80d4a",
+      "firmware_model": "KN-1011"
+    },
+    {
+      "path": "kmod/awg-proxy/out/awg_proxy-arm64.ko",
+      "source_sha256": "ae18c8fae2bb7c5df1154b308823271b4db659f4a3e6e9f6b2d5f69d80436657",
+      "firmware_model": "NC-1812"
+    },
+    {
+      "path": "kmod/awg-proxy/out/awg_proxy-en7516.ko",
+      "source_sha256": "2aebcae85e7d0b813380b34257db25a369d9faead2bae552c44bf70c3e4aca64",
+      "firmware_model": "KN-2112"
+    },
+    {
+      "path": "kmod/awg-proxy/out/awg_proxy-en7528.ko",
+      "source_sha256": "1e0dd957468bcbf1b1b8a34b2561ba0ee0eed82088d312be09207fa5d1b7dac7",
+      "firmware_model": "KN-1912"
+    },
+    {
+      "path": "kmod/awg-proxy/out/awg_proxy-mips.ko",
+      "source_sha256": "01d1602a1b9a899da387fe8a2d7eca719f48591c363de4dabd49366f087635ca",
+      "firmware_model": "KN-2010"
+    },
+    {
+      "path": "kmod/awg-proxy/out/awg_proxy-mt7621.ko",
+      "source_sha256": "a7684eca7619661ecd7f3a8b22206da93f1db00008396f3d18277970e36c35fb",
+      "firmware_model": "KN-1810"
+    },
+    {
+      "path": "kmod/awg-proxy/out/awg_proxy-mt7622.ko",
+      "source_sha256": "d301cf85c9ecfbd09340f538bf526145d00444505079e5192dc416038442e73a",
+      "firmware_model": "KN-1811"
+    },
+    {
+      "path": "kmod/awg-proxy/out/awg_proxy-mt7628.ko",
+      "source_sha256": "e92a6f516347d21ed05393415930806b16e4ec3cbf435b6f0f9234eedc56f5be",
+      "firmware_model": "NC-1213"
+    },
+    {
+      "path": "kmod/awg-proxy/out/awg_proxy-mt7981.ko",
+      "source_sha256": "81583ed134c82892acfcb8b4c5546511bd2c6b268467d79a0314d6cde7772d22",
+      "firmware_model": "KN-3811"
+    },
+    {
+      "path": "kmod/awgm-relay/out/awgm_relay-KN-1011.ko",
+      "source_sha256": "a380ce0615b78983fb1bce41bc1da652989bdadb590137b47317fe035cd27a95",
+      "firmware_model": "KN-1011"
+    },
+    {
+      "path": "kmod/awgm-relay/out/awgm_relay-arm64.ko",
+      "source_sha256": "c0e5306cc5a022a9705f4488ae70c09010f9ed87c46ca3c171b8edf3db47551a",
+      "firmware_model": "NC-1812"
+    },
+    {
+      "path": "kmod/awgm-relay/out/awgm_relay-en7516.ko",
+      "source_sha256": "9c18e0210d92cc57b75cc16e0fa1d0c0e0e3a23c0763ac50f1411594643b59dc",
+      "firmware_model": "KN-2112"
+    },
+    {
+      "path": "kmod/awgm-relay/out/awgm_relay-en7528.ko",
+      "source_sha256": "9ec026df80702e6f9b970a92e7aa9973fad0a85049ab89ffaabdf0b8d6ff7307",
+      "firmware_model": "KN-1912"
+    },
+    {
+      "path": "kmod/awgm-relay/out/awgm_relay-mips.ko",
+      "source_sha256": "b3605bfb89a01d4f7593983682d334d506cff951f2afe9f22c7060c028c0a5e4",
+      "firmware_model": "KN-2010"
+    },
+    {
+      "path": "kmod/awgm-relay/out/awgm_relay-mt7621.ko",
+      "source_sha256": "9ec026df80702e6f9b970a92e7aa9973fad0a85049ab89ffaabdf0b8d6ff7307",
+      "firmware_model": "KN-1810"
+    },
+    {
+      "path": "kmod/awgm-relay/out/awgm_relay-mt7622.ko",
+      "source_sha256": "1c839163fde707e722bb77cd7383802bd22a9ae51ef96cdbb04a5eb293c5e26f",
+      "firmware_model": "KN-1811"
+    },
+    {
+      "path": "kmod/awgm-relay/out/awgm_relay-mt7628.ko",
+      "source_sha256": "8a71e5d217d8ab63a9c00c9b67f1af7fff86a90c69549e18ec12982988e14907",
+      "firmware_model": "NC-1213"
+    },
+    {
+      "path": "kmod/awgm-relay/out/awgm_relay-mt7981.ko",
+      "source_sha256": "1c839163fde707e722bb77cd7383802bd22a9ae51ef96cdbb04a5eb293c5e26f",
+      "firmware_model": "KN-3811"
+    },
+    {
+      "path": "prebuilt/kmod/amneziawg-KN-1011.ko",
+      "source_sha256": "8e980ae185ffa321b20622f67cb34b5c05112efa2b21b1f0b631cd92780ba5a2",
+      "firmware_model": "KN-1011"
+    },
+    {
+      "path": "prebuilt/kmod/amneziawg-KN-1212.ko",
+      "source_sha256": "5bfda120c796c38694a410d3e0cdf49441543a490a7034193125c6a5ab7e99ab",
+      "firmware_model": "NC-1213"
+    },
+    {
+      "path": "prebuilt/kmod/amneziawg-KN-1710.ko",
+      "source_sha256": "62fef80e9d739ddb368938f42b3a64119528bfaf6613ce3a296e1b9aaa945638",
+      "firmware_model": "NC-1213"
+    },
+    {
+      "path": "prebuilt/kmod/amneziawg-KN-1810.ko",
+      "source_sha256": "ed41e747f372184581696bbbf8c645eca55e457dd86d6c72ea01a8eb20044d80",
+      "firmware_model": "KN-1810"
+    },
+    {
+      "path": "prebuilt/kmod/amneziawg-KN-1811.ko",
+      "source_sha256": "7fea67f2e0f696b92e764bb254eb5caa6efcfba6eb5cba93cf8582d553702d37",
+      "firmware_model": "KN-1811"
+    },
+    {
+      "path": "prebuilt/kmod/amneziawg-KN-1812.ko",
+      "source_sha256": "032d4d9903e5fee4c53d05cbde32c9d712b58ed78a8cb0b735a1bf4dd85fc4ef",
+      "firmware_model": "NC-1812"
+    },
+    {
+      "path": "prebuilt/kmod/amneziawg-KN-1912.ko",
+      "source_sha256": "7cbd2cca474e5c670cccf439ae5b0f6ff53e9b92ae924856fa58af1cb410edaf",
+      "firmware_model": "KN-1912"
+    },
+    {
+      "path": "prebuilt/kmod/amneziawg-KN-2010.ko",
+      "source_sha256": "b96071ea287bee2e1304d75b05b90eae045c4d28174fd7b54d3a272f4cc97828",
+      "firmware_model": "KN-2010"
+    },
+    {
+      "path": "prebuilt/kmod/amneziawg-KN-2112.ko",
+      "source_sha256": "e5551cddfaebfc30682f4b6bf5df7b60f6eb45edce6423acc01c042cb3fde10e",
+      "firmware_model": "KN-2112"
+    },
+    {
+      "path": "prebuilt/kmod/amneziawg-KN-3811.ko",
+      "source_sha256": "7a41e4cb8a4373dbec4632d7a851ee17affa17d37fa85fa0d9b3a394647fb7c2",
+      "firmware_model": "KN-3811"
+    }
+  ]
+}
