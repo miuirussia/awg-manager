@@ -1,6 +1,9 @@
 # Build artifacts
 build/
 dist/
+/prebuilt/kmod/4.9-ndm-6/
+/kmod/awg-proxy/out/4.9-ndm-6/
+/kmod/awgm-relay/out/4.9-ndm-6/
 /awg-manager
 /changelog-gen
 .gocache/

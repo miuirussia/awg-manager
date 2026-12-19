@@ -236,142 +236,170 @@
     {
       "path": "kmod/awg-proxy/out/awg_proxy-KN-1011.ko",
       "source_sha256": "8cfe60df2b23bde684fa14ff2bd8c0176b621f88ef1991c7160a974317d80d4a",
-      "firmware_model": "KN-1011"
+      "firmware_model": "KN-1011",
+      "target_sha256": "79216e1e3f0f2b19d05439e50e956a68ce893a5f9aa6c1bec8fdccb5fb1cc82e"
     },
     {
       "path": "kmod/awg-proxy/out/awg_proxy-arm64.ko",
       "source_sha256": "ae18c8fae2bb7c5df1154b308823271b4db659f4a3e6e9f6b2d5f69d80436657",
-      "firmware_model": "NC-1812"
+      "firmware_model": "NC-1812",
+      "target_sha256": "691ff81e17b06c74e0dc31e39f84e152f2f67700a60ab58313004586cf8b34d1"
     },
     {
       "path": "kmod/awg-proxy/out/awg_proxy-en7516.ko",
       "source_sha256": "2aebcae85e7d0b813380b34257db25a369d9faead2bae552c44bf70c3e4aca64",
-      "firmware_model": "KN-2112"
+      "firmware_model": "KN-2112",
+      "target_sha256": "b7acb7c18e10037b52ee81d0d11c63e7393f141be304ab249077f2b617a7e974"
     },
     {
       "path": "kmod/awg-proxy/out/awg_proxy-en7528.ko",
       "source_sha256": "1e0dd957468bcbf1b1b8a34b2561ba0ee0eed82088d312be09207fa5d1b7dac7",
-      "firmware_model": "KN-1912"
+      "firmware_model": "KN-1912",
+      "target_sha256": "ec6b6b456ec9887379fa932fe6fdd5bb7a91e562e01fe4867f7a080f55cd8907"
     },
     {
       "path": "kmod/awg-proxy/out/awg_proxy-mips.ko",
       "source_sha256": "01d1602a1b9a899da387fe8a2d7eca719f48591c363de4dabd49366f087635ca",
-      "firmware_model": "KN-2010"
+      "firmware_model": "KN-2010",
+      "target_sha256": "c71c9d7649858982b49514743cd3f3d2b95e834fbe55fdbab833ce16d4251f25"
     },
     {
       "path": "kmod/awg-proxy/out/awg_proxy-mt7621.ko",
       "source_sha256": "a7684eca7619661ecd7f3a8b22206da93f1db00008396f3d18277970e36c35fb",
-      "firmware_model": "KN-1810"
+      "firmware_model": "KN-1810",
+      "target_sha256": "abb2aa79d284e35deecabd95b28bf9e8733280bc35c6e5faf32bea494d5ac8d3"
     },
     {
       "path": "kmod/awg-proxy/out/awg_proxy-mt7622.ko",
       "source_sha256": "d301cf85c9ecfbd09340f538bf526145d00444505079e5192dc416038442e73a",
-      "firmware_model": "KN-1811"
+      "firmware_model": "KN-1811",
+      "target_sha256": "98039dbb59dd546e5c8d7d93cd98e19e4ed431cf91cf23102e80c59dc02a9d76"
     },
     {
       "path": "kmod/awg-proxy/out/awg_proxy-mt7628.ko",
       "source_sha256": "e92a6f516347d21ed05393415930806b16e4ec3cbf435b6f0f9234eedc56f5be",
-      "firmware_model": "NC-1213"
+      "firmware_model": "NC-1213",
+      "target_sha256": "79ffa5c6b355840fca2449d580cf08752ed5237c03ebf9e3a361497cf0539406"
     },
     {
       "path": "kmod/awg-proxy/out/awg_proxy-mt7981.ko",
       "source_sha256": "81583ed134c82892acfcb8b4c5546511bd2c6b268467d79a0314d6cde7772d22",
-      "firmware_model": "KN-3811"
+      "firmware_model": "KN-3811",
+      "target_sha256": "ca1c023386f15b6b654e28feedcbed80f1177027b58686fa85c0aa01c09a43e7"
     },
     {
       "path": "kmod/awgm-relay/out/awgm_relay-KN-1011.ko",
       "source_sha256": "a380ce0615b78983fb1bce41bc1da652989bdadb590137b47317fe035cd27a95",
-      "firmware_model": "KN-1011"
+      "firmware_model": "KN-1011",
+      "target_sha256": "89d384e73b3a5060757aefac5ee9b27b871582bc699888fa0e746f18d16945cf"
     },
     {
       "path": "kmod/awgm-relay/out/awgm_relay-arm64.ko",
       "source_sha256": "c0e5306cc5a022a9705f4488ae70c09010f9ed87c46ca3c171b8edf3db47551a",
-      "firmware_model": "NC-1812"
+      "firmware_model": "NC-1812",
+      "target_sha256": "6abc3a896e90cfc5ec42679b96292c808cc4d80afdcbee9510869bcec4b2733c"
     },
     {
       "path": "kmod/awgm-relay/out/awgm_relay-en7516.ko",
       "source_sha256": "9c18e0210d92cc57b75cc16e0fa1d0c0e0e3a23c0763ac50f1411594643b59dc",
-      "firmware_model": "KN-2112"
+      "firmware_model": "KN-2112",
+      "target_sha256": "a69a20aae22592458416c7bdb47bcf32c644cfae1f492f45adbe113325911c88"
     },
     {
       "path": "kmod/awgm-relay/out/awgm_relay-en7528.ko",
       "source_sha256": "9ec026df80702e6f9b970a92e7aa9973fad0a85049ab89ffaabdf0b8d6ff7307",
-      "firmware_model": "KN-1912"
+      "firmware_model": "KN-1912",
+      "target_sha256": "37021b274aa28f6be43c91074be1b035df24ba7b1531be30415a05b853faef7f"
     },
     {
       "path": "kmod/awgm-relay/out/awgm_relay-mips.ko",
       "source_sha256": "b3605bfb89a01d4f7593983682d334d506cff951f2afe9f22c7060c028c0a5e4",
-      "firmware_model": "KN-2010"
+      "firmware_model": "KN-2010",
+      "target_sha256": "6f68cd63a5efce3eb2a1b03ddd31d65e9856ee25a5e09bc965428c3d0d94e37e"
     },
     {
       "path": "kmod/awgm-relay/out/awgm_relay-mt7621.ko",
       "source_sha256": "9ec026df80702e6f9b970a92e7aa9973fad0a85049ab89ffaabdf0b8d6ff7307",
-      "firmware_model": "KN-1810"
+      "firmware_model": "KN-1810",
+      "target_sha256": "37021b274aa28f6be43c91074be1b035df24ba7b1531be30415a05b853faef7f"
     },
     {
       "path": "kmod/awgm-relay/out/awgm_relay-mt7622.ko",
       "source_sha256": "1c839163fde707e722bb77cd7383802bd22a9ae51ef96cdbb04a5eb293c5e26f",
-      "firmware_model": "KN-1811"
+      "firmware_model": "KN-1811",
+      "target_sha256": "27032d9a7af5040b6a4598876c5e6fb3b39e7f20a4d1fbec8fb7ea386b790a07"
     },
     {
       "path": "kmod/awgm-relay/out/awgm_relay-mt7628.ko",
       "source_sha256": "8a71e5d217d8ab63a9c00c9b67f1af7fff86a90c69549e18ec12982988e14907",
-      "firmware_model": "NC-1213"
+      "firmware_model": "NC-1213",
+      "target_sha256": "49f83adc8705f9baa5ca0d98d9ba9c5f1326e11da75308ca7e1967a9acb0e8c8"
     },
     {
       "path": "kmod/awgm-relay/out/awgm_relay-mt7981.ko",
       "source_sha256": "1c839163fde707e722bb77cd7383802bd22a9ae51ef96cdbb04a5eb293c5e26f",
-      "firmware_model": "KN-3811"
+      "firmware_model": "KN-3811",
+      "target_sha256": "27032d9a7af5040b6a4598876c5e6fb3b39e7f20a4d1fbec8fb7ea386b790a07"
     },
     {
       "path": "prebuilt/kmod/amneziawg-KN-1011.ko",
       "source_sha256": "8e980ae185ffa321b20622f67cb34b5c05112efa2b21b1f0b631cd92780ba5a2",
-      "firmware_model": "KN-1011"
+      "firmware_model": "KN-1011",
+      "target_sha256": "5f68be59d00e5c2f2e27862a3359c5954c446d45c66e2b5988ac844c0d35f179"
     },
     {
       "path": "prebuilt/kmod/amneziawg-KN-1212.ko",
       "source_sha256": "5bfda120c796c38694a410d3e0cdf49441543a490a7034193125c6a5ab7e99ab",
-      "firmware_model": "NC-1213"
+      "firmware_model": "NC-1213",
+      "target_sha256": "ac3631d79b8333ab18e796627e6cf0a4792d3e6e305c0b7a35a2d10ca72320d2"
     },
     {
       "path": "prebuilt/kmod/amneziawg-KN-1710.ko",
       "source_sha256": "62fef80e9d739ddb368938f42b3a64119528bfaf6613ce3a296e1b9aaa945638",
-      "firmware_model": "NC-1213"
+      "firmware_model": "NC-1213",
+      "target_sha256": "2833967580231fc75d64b6131aaf6cc0c14f4afb5fd2ed112586a7d7970b7d45"
     },
     {
       "path": "prebuilt/kmod/amneziawg-KN-1810.ko",
       "source_sha256": "ed41e747f372184581696bbbf8c645eca55e457dd86d6c72ea01a8eb20044d80",
-      "firmware_model": "KN-1810"
+      "firmware_model": "KN-1810",
+      "target_sha256": "950208d62f615ae7f07c554d55e4da0ab4c688cd7bdfb443fa6b06e331adb809"
     },
     {
       "path": "prebuilt/kmod/amneziawg-KN-1811.ko",
       "source_sha256": "7fea67f2e0f696b92e764bb254eb5caa6efcfba6eb5cba93cf8582d553702d37",
-      "firmware_model": "KN-1811"
+      "firmware_model": "KN-1811",
+      "target_sha256": "a2c1316967b662425eb251a15b9f35711abaa0bee98b4085942affd6f7832be7"
     },
     {
       "path": "prebuilt/kmod/amneziawg-KN-1812.ko",
       "source_sha256": "032d4d9903e5fee4c53d05cbde32c9d712b58ed78a8cb0b735a1bf4dd85fc4ef",
-      "firmware_model": "NC-1812"
+      "firmware_model": "NC-1812",
+      "target_sha256": "81ccbf67d1d3ce4706ba38a5f7838fa444eac1c2cd4266ec015057a9551c2b7f"
     },
     {
       "path": "prebuilt/kmod/amneziawg-KN-1912.ko",
       "source_sha256": "7cbd2cca474e5c670cccf439ae5b0f6ff53e9b92ae924856fa58af1cb410edaf",
-      "firmware_model": "KN-1912"
+      "firmware_model": "KN-1912",
+      "target_sha256": "9e29c5abe21fee8bb79b3c368f8dcb58fb3139355247f0e2a0c14203a7728144"
     },
     {
       "path": "prebuilt/kmod/amneziawg-KN-2010.ko",
       "source_sha256": "b96071ea287bee2e1304d75b05b90eae045c4d28174fd7b54d3a272f4cc97828",
-      "firmware_model": "KN-2010"
+      "firmware_model": "KN-2010",
+      "target_sha256": "c0c55af2934232e896667682d969a2417973405b131ab470eb7f25aaf6e46304"
     },
     {
       "path": "prebuilt/kmod/amneziawg-KN-2112.ko",
       "source_sha256": "e5551cddfaebfc30682f4b6bf5df7b60f6eb45edce6423acc01c042cb3fde10e",
-      "firmware_model": "KN-2112"
+      "firmware_model": "KN-2112",
+      "target_sha256": "ab9fefe72889f0270a773a0ad6b214e66b4f9a600f84db75c49ccc4e35134b1d"
     },
     {
       "path": "prebuilt/kmod/amneziawg-KN-3811.ko",
       "source_sha256": "7a41e4cb8a4373dbec4632d7a851ee17affa17d37fa85fa0d9b3a394647fb7c2",
-      "firmware_model": "KN-3811"
+      "firmware_model": "KN-3811",
+      "target_sha256": "f84c21044d0981aca7d2d583f87144e6f2585936f40087be439c6150ef475833"
     }
   ]
 }

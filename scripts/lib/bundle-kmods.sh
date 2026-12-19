@@ -44,17 +44,11 @@ bundle_kmods() {
     done
 
     echo "Total ${name} modules bundled: $count"
-
-    local kernel_dir
-    for kernel_dir in "$outdir"/4.9-ndm-*; do
-        [[ -d "$kernel_dir" ]] || continue
-        bundle_kmods "$name" "$kernel_dir" "$dest/$(basename "$kernel_dir")"
-    done
 }
 
 bundle_amneziawg() {
     local source="$1" dest="$2" version="$3"
-    local count=0 ko filetype match kernel_dir
+    local count=0 ko filetype match
     for ko in "$source"/amneziawg-*.ko; do
         [[ -f "$ko" ]] || continue
         filetype=$(file -b "$ko")
@@ -74,8 +68,4 @@ bundle_amneziawg() {
         echo "$version" > "$dest/version"
         echo "Bundled $count AmneziaWG modules ($version) from $source for $ENTWARE_ARCH"
     fi
-    for kernel_dir in "$source"/4.9-ndm-*; do
-        [[ -d "$kernel_dir" ]] || continue
-        bundle_amneziawg "$kernel_dir" "$dest/$(basename "$kernel_dir")" "$version"
-    done
 }

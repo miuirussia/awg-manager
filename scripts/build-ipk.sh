@@ -144,6 +144,7 @@ build_ipk_one() {
     local MODULES_DIR="$IPK_ROOT/opt/etc/awg-manager/modules"
     bundle_kmods awg_proxy kmod/awg-proxy/out "$MODULES_DIR"
     bundle_kmods awgm_relay kmod/awgm-relay/out "$MODULES_DIR"
+    python3 "$SCRIPT_DIR/prepare-kmod-variants.py" --modules-dir "$MODULES_DIR"
 
     cp entware/files/etc/init.d/* "$IPK_ROOT/opt/etc/init.d/"
 

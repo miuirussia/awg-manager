@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproduce audited ndm-6 variants without modifying the ndm-5 modules."""
+"""Patch packaged modules for ndm-6 without modifying the source modules."""
 
 import argparse
 import hashlib
@@ -63,31 +63,66 @@ def retarget(blob, source_release, target_release):
     return result
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="verify the shipped variants without writing files")
-    args = parser.parse_args()
-    manifest = json.loads(MANIFEST.read_text())
+def verified_sources(manifest):
     source_release, target_release = manifest["source_kernel"], manifest["target_kernel"]
-    outputs = []
+    candidates = {}
     for module in manifest["modules"]:
         source = ROOT / module["path"]
         blob = source.read_bytes()
-        if hashlib.sha256(blob).hexdigest() != module["source_sha256"]:
-            parser.error(f"{module['path']}: source changed; compatibility must be audited again")
+        digest = hashlib.sha256(blob).hexdigest()
+        if digest != module["source_sha256"]:
+            raise ValueError(f"{module['path']}: source changed; compatibility must be audited again")
         candidate = retarget(blob, source_release, target_release)
+        if hashlib.sha256(candidate).hexdigest() != module["target_sha256"]:
+            raise ValueError(f"{module['path']}: patched module differs from the audited variant")
+        candidates[digest] = candidate
+    return candidates
+
+
+def patch_directory(directory, candidates, target_release):
+    if not directory.is_dir():
+        raise ValueError(f"{directory}: module directory does not exist")
+    outputs = []
+    for source in sorted(directory.rglob("*.ko")):
+        if target_release in source.relative_to(directory).parts:
+            continue
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        if digest not in candidates:
+            raise ValueError(f"{source}: packaged module is not an audited source")
+        candidate = candidates[digest]
         target = source.parent / target_release / source.name
-        if args.check:
-            if not target.is_file() or target.read_bytes() != candidate:
-                parser.error(f"{target.relative_to(ROOT)}: variant missing or stale")
         outputs.append((target, candidate))
-    if not args.check:
-        for target, candidate in outputs:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            temporary = target.with_suffix(".ko.tmp")
-            temporary.write_bytes(candidate)
-            temporary.replace(target)
-    print(f"{'Verified' if args.check else 'Prepared'} {len(outputs)} modules for {target_release}")
+    if not outputs:
+        raise ValueError(f"{directory}: no source modules to patch")
+    count = len(outputs)
+    for target_dir in sorted({target.parent for target, _ in outputs}):
+        version = target_dir.parent / "version"
+        if version.is_file():
+            outputs.append((target_dir / "version", version.read_bytes()))
+    for target, candidate in outputs:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_name(target.name + ".tmp")
+        temporary.write_bytes(candidate)
+        temporary.replace(target)
+    return count
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--check", action="store_true", help="validate source hashes and patching without writing files")
+    mode.add_argument("--modules-dir", type=Path, help="add kernel variants to the modules directory staged for an IPK")
+    args = parser.parse_args()
+    try:
+        manifest = json.loads(MANIFEST.read_text())
+        candidates = verified_sources(manifest)
+        if args.check:
+            print(f"Verified {len(manifest['modules'])} source modules for {manifest['target_kernel']}")
+            return
+        count = patch_directory(args.modules_dir, candidates, manifest["target_kernel"])
+    except (OSError, ValueError, KeyError, IndexError, struct.error) as error:
+        parser.error(str(error))
+    print(f"Patched {count} packaged modules for {manifest['target_kernel']}")
 
 
 if __name__ == "__main__":
