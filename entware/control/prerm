@@ -129,9 +129,11 @@ rm -f /tmp/awg-manager-router-login.json /tmp/awg-manager-upgrade.log
 if [ "$(grep -cxF -e /opt/bin/awg-manager -e /opt/etc/init.d/S99awg-manager /opt/lib/opkg/info/awg-manager.list 2>/dev/null)" != 2 ]; then
     rm -f /opt/bin/awg-manager /opt/bin/awgm-xhttpd /opt/bin/awgm-fpc \
         /opt/sbin/awg /opt/sbin/awgm-xhttpd /opt/sbin/awgm-fpc /opt/sbin/awgm-warpscout \
-        /opt/etc/init.d/S99awg-manager \
-        /opt/etc/awg-manager/modules/awg_proxy.ko /opt/etc/awg-manager/modules/awg_proxy-*.ko \
-        /opt/etc/awg-manager/modules/awgm_relay.ko /opt/etc/awg-manager/modules/awgm_relay-*.ko
+        /opt/etc/init.d/S99awg-manager
+    for module_dir in /opt/etc/awg-manager/modules /opt/etc/awg-manager/modules/4.9-ndm-6; do
+        rm -f "$module_dir/awg_proxy.ko" "$module_dir"/awg_proxy-*.ko \
+            "$module_dir/awgm_relay.ko" "$module_dir"/awgm_relay-*.ko
+    done
     for hook in iflayerchanged ifcreated ifdestroyed ifipchanged; do
         rm -f "/opt/etc/ndm/${hook}.d/50-awg-manager.sh"
     done

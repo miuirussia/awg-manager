@@ -49,7 +49,7 @@ func TestCheckNow_ChannelVersions(t *testing.T) {
 				if info.Error != "" || info.Available != wantAvailable || info.CurrentVersion != current {
 					t.Fatalf("%s: info = %+v, want available=%v", channel, info, wantAvailable)
 				}
-				if svc.GetCached() != info {
+				if cached := svc.GetCached(); *cached != *info {
 					t.Fatal("check result was not cached")
 				}
 				if wantAvailable {
