@@ -6,7 +6,7 @@
 	import { notifications } from '$lib/stores/notifications';
 	import type { ProtonServer, WarpApplyRequest, WarpTargetMode } from '$lib/types/warpscout';
 	import type { FreeVpnState } from '../freeVpnState.svelte';
-	import { warpErrorMessage } from '../warpscoutUi';
+	import { parseGoTime, warpErrorMessage } from '../warpscoutUi';
 
 	interface Props {
 		st: FreeVpnState;
@@ -19,6 +19,8 @@
 	let autopilot = $state(true);
 
 	const servers = $derived(st.ws?.proton?.servers ?? []);
+	const certExpires = $derived(st.ws?.proton?.source === 'free' ? parseGoTime(st.ws.proton.certExpires) : null);
+	const expired = $derived(!!certExpires && certExpires.getTime() <= Date.now());
 	// Туннель на ключе Proton, если уже создан: сервер меняется в нём.
 	const tunnel = $derived(st.targets.find((t) => t.isProton) ?? null);
 
@@ -60,6 +62,9 @@
 <section class="kv-section">
 	<h2 class="kv-title">{m.freevpn_proton_servers_title()}</h2>
 	<p class="kv-desc">{m.freevpn_proton_servers_desc()}</p>
+	{#if expired}
+		<p class="field-callout-warn">{m.proton_servers_expired()}</p>
+	{/if}
 
 	{#if tunnel}
 		<p class="kv-muted">{m.proton_tunnel_exists({ name: tunnel.name, endpoint: tunnel.endpoint || '—' })}</p>
@@ -109,7 +114,7 @@
 						<td class="col-load">{srv.load ? `${srv.load}%` : '—'}</td>
 						<td class="col-ping">{srv.pingMs ? m.warpscout_ms({ ms: srv.pingMs }) : '—'}</td>
 						<td class="col-act">
-							<Button size="sm" variant={current ? 'ghost' : 'secondary'} disabled={st.protonBusy || current} onclick={() => apply(srv)}>
+							<Button size="sm" variant={current ? 'ghost' : 'secondary'} disabled={st.protonBusy || expired || current} onclick={() => apply(srv)}>
 								{current ? m.proton_current() : tunnel ? m.proton_switch() : m.proton_create()}
 							</Button>
 						</td>

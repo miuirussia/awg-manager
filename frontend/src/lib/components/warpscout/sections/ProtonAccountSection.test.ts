@@ -80,6 +80,7 @@ function mount(over: Partial<WarpScoutState> = {}, targets: WarpTunnelRef[] = []
 	st.ws = s;
 	st.targets = targets;
 	api.warpscoutState.mockResolvedValue(s);
+	api.warpscoutTargets.mockResolvedValue(targets);
 	render(ProtonAccountSection, { st });
 	return st;
 }
@@ -116,7 +117,7 @@ describe('ProtonAccountSection', () => {
 	});
 
 	it('refresh and ping run their API calls and reload the state', async () => {
-		api.protonRefresh.mockResolvedValue(undefined);
+		api.protonRefresh.mockResolvedValue(proton());
 		api.protonPing.mockResolvedValue(undefined);
 		mount();
 		await fireEvent.click(btn(m.freevpn_proton_refresh_link()));
@@ -125,6 +126,55 @@ describe('ProtonAccountSection', () => {
 		await fireEvent.click(btn(m.freevpn_proton_ping_link()));
 		await waitFor(() => expect(api.protonPing).toHaveBeenCalledTimes(1));
 		expect(get(notifications).some((n) => n.message === m.proton_pinged())).toBe(true);
+	});
+
+	it('changes the key after confirmation and refreshes the existing tunnel', async () => {
+		api.protonConnect.mockResolvedValue(proton({ publicKey: 'new-key' }));
+		mount({}, [protonTunnel]);
+		await fireEvent.click(btn(m.proton_rekey()));
+		const dialog = await screen.findByRole('dialog');
+		expect(dialog.textContent).toContain(m.proton_rekey_tunnel({ name: protonTunnel.name }));
+		expect(api.protonConnect).not.toHaveBeenCalled();
+		await fireEvent.click(within(dialog).getByRole('button', { name: m.proton_rekey() }));
+		await waitFor(() => expect(api.protonConnect).toHaveBeenCalledWith(true));
+		await waitFor(() => expect(api.warpscoutTargets).toHaveBeenCalled());
+		expect(get(notifications).some((n) => n.message === m.proton_rekeyed())).toBe(true);
+	});
+
+	it.each([false, true])('reports a new key after refresh, tunnel present: %s', async (hasTunnel) => {
+		api.protonRefresh.mockResolvedValue(proton({ publicKey: 'new-key' }));
+		mount({}, hasTunnel ? [protonTunnel] : []);
+		await fireEvent.click(btn(m.freevpn_proton_refresh_link()));
+		const message = hasTunnel ? m.proton_refreshed_rekeyed() : m.proton_refreshed_new_key();
+		await waitFor(() => expect(get(notifications).some((n) => n.message === message)).toBe(true));
+		await waitFor(() => expect(api.warpscoutTargets).toHaveBeenCalled());
+	});
+
+	it('reloads account and tunnels after a partly failed key change', async () => {
+		api.protonConnect.mockRejectedValue(new Error('move failed'));
+		mount({}, [protonTunnel]);
+		await fireEvent.click(btn(m.proton_rekey()));
+		const dialog = await screen.findByRole('dialog');
+		await fireEvent.click(within(dialog).getByRole('button', { name: m.proton_rekey() }));
+		await waitFor(() => expect(api.warpscoutState).toHaveBeenCalled());
+		await waitFor(() => expect(api.warpscoutTargets).toHaveBeenCalled());
+		expect(get(notifications).some((n) => n.type === 'error')).toBe(true);
+	});
+
+	it('shows renewal and pending tunnel transfer errors', () => {
+		mount({ proton: proton({ oldKeys: ['old-key'] }), protonError: 'renew failed', protonMoveError: 'move failed' });
+		expect(screen.getByText(m.proton_renew_failed({ reason: 'renew failed' }))).toBeTruthy();
+		expect(screen.getByText('move failed')).toBeTruthy();
+	});
+
+	it('shows the expired key and blocks creating tunnels with it', () => {
+		const st = mount({ proton: proton({ certExpires: '2020-01-01T00:00:00Z' }) });
+		render(ProtonServersSection, { st });
+		expect(screen.getByText(m.proton_expired_hint())).toBeTruthy();
+		expect(screen.getByText(m.proton_servers_expired())).toBeTruthy();
+		for (const button of screen.getAllByRole<HTMLButtonElement>('button', { name: m.proton_create() })) {
+			expect(button.disabled).toBe(true);
+		}
 	});
 
 	it('shares one lock with the servers section: no request starts while another runs', async () => {
