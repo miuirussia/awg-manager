@@ -133,11 +133,7 @@
 		}),
 	]);
 
-	// Список — действие «скопировать», а не выбор: после копирования он
-	// возвращается к заглушке, иначе тот же туннель нельзя выбрать повторно
-	// (Dropdown зовёт onchange только при смене значения).
-	let copySource = $state('');
-
+	// Список — действие «скопировать»: значение всегда пустое для повторного выбора.
 	function applyObfSource(key: string): void {
 		if (!key) return;
 		const src = obfuscationSources.find((s) => `${s.mode}:${s.id}` === key);
@@ -145,7 +141,6 @@
 			awg = { ...src.awg };
 			cpFieldOpen = Boolean(src.awg.contentPadding);
 		}
-		copySource = '';
 	}
 
 	function changeSignatureProfile(v: string): void {
@@ -230,7 +225,7 @@
 	{#if obfuscationSources.length > 0}
 		<Dropdown
 			label={m.warpscout_awg_copy_label()}
-			bind:value={copySource}
+			value=""
 			options={copySourceOptions}
 			fullWidth
 			onchange={applyObfSource}
