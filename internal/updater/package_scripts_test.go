@@ -3,6 +3,7 @@
 package updater
 
 import (
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -84,7 +85,7 @@ func TestPrerm_UpgradeLog(t *testing.T) {
 }
 
 // ipkFiles — файлы, которые кладёт в пакет scripts/build-ipk.sh, по его же
-// командам копирования. Имена модулей ядра — по одному каждого вида.
+// командам копирования и общим функциям сборки модулей.
 func ipkFiles(t *testing.T) []string {
 	t.Helper()
 	raw, err := os.ReadFile("../../scripts/build-ipk.sh")
@@ -117,9 +118,45 @@ func ipkFiles(t *testing.T) []string {
 			}
 		}
 	}
-	// 7 бинарей и ссылок, init, 4 хука, amneziawg + version, 2×2 модуля.
-	if len(files) != 18 {
-		t.Fatalf("из build-ipk.sh разобрано %d файлов, want 18: %q", len(files), files)
+	// 7 бинарей и ссылок, init, 4 хука. Модули собираются отдельными функциями.
+	if len(files) != 12 {
+		t.Fatalf("из build-ipk.sh разобрано %d файлов, want 12: %q", len(files), files)
+	}
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	modules := t.TempDir()
+	cmd := exec.Command(
+		"bash",
+		"-euc",
+		`
+source "$1/scripts/lib/bundle-kmods.sh"
+ENTWARE_ARCH=mipsel-3.4
+bundle_amneziawg "$1/prebuilt/kmod" "$2/bundled" test-version
+bundle_kmods awg_proxy "$1/kmod/awg-proxy/out" "$2"
+bundle_kmods awgm_relay "$1/kmod/awgm-relay/out" "$2"
+python3 "$1/scripts/prepare-kmod-variants.py" --modules-dir "$2"
+`,
+		"bundle-kmods",
+		root,
+		modules,
+	)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("сборка модулей: %v\n%s", err, out)
+	}
+	if err := filepath.WalkDir(modules, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		rel, err := filepath.Rel(modules, path)
+		if err != nil {
+			return err
+		}
+		files = append(files, filepath.Join("opt/etc/awg-manager/modules", rel))
+		return nil
+	}); err != nil {
+		t.Fatal(err)
 	}
 	return files
 }
@@ -129,7 +166,9 @@ func ipkFiles(t *testing.T) []string {
 // убирает сам prerm. С целым списком — opkg.
 func TestPrerm_RemovesFilesWhenOpkgListIsBroken(t *testing.T) {
 	foreign := []string{"opt/bin/opkg", "opt/sbin/ip", "opt/etc/init.d/S99firc", "opt/etc/ndm/ifcreated.d/50-other.sh",
-		"opt/etc/awg-manager/settings.json", "opt/etc/awg-manager/modules/amneziawg.ko"}
+		"opt/etc/awg-manager/settings.json", "opt/etc/awg-manager/modules/amneziawg.ko",
+		"opt/etc/awg-manager/modules/4.9-ndm-6/custom.ko"}
+	files := ipkFiles(t)
 	for _, c := range []struct {
 		action, list string
 		kept         bool
@@ -141,7 +180,6 @@ func TestPrerm_RemovesFilesWhenOpkgListIsBroken(t *testing.T) {
 	} {
 		script, _, _ := packageScript(t, "prerm", "")
 		root := filepath.Dir(script)
-		files := ipkFiles(t)
 		for _, f := range append(slices.Clone(files), foreign...) {
 			writeScriptFile(t, filepath.Join(root, f), "#!/bin/sh\n")
 		}
