@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/hoaxisr/awg-manager/internal/autolistdetect"
-	"github.com/hoaxisr/awg-manager/internal/sys/opkg"
 	"github.com/hoaxisr/awg-manager/internal/logging"
+	"github.com/hoaxisr/awg-manager/internal/sys/opkg"
 )
 
 func TestAutolistInstallFailureIsLogged(t *testing.T) {

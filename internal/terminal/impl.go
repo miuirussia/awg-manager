@@ -19,9 +19,9 @@ import (
 )
 
 const (
-	ttydBinary  = "ttyd"
-	loginBinary = "login"
-	opkgBinary  = "opkg"
+	ttydBinary   = "ttyd"
+	loginBinary  = "login"
+	opkgBinary   = "opkg"
 	loginPackage = "shadow-login"
 	// First start after opkg install can be noticeably slower on some Keenetic models.
 	startTimeout = 10 * time.Second
