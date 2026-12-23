@@ -19,13 +19,14 @@ vi.mock('@xterm/xterm', () => ({
 	},
 }));
 vi.mock('@xterm/addon-fit', () => ({ FitAddon: class { fit() {} } }));
-vi.mock('$lib/stores/theme', async () => ({
-	theme: (await import('svelte/store')).readable({}),
-	resolveThemeTokens: () => ({}),
-}));
 const { terminalStatus } = vi.hoisted(() => ({ terminalStatus: vi.fn() }));
 vi.mock('$lib/api/client', () => ({ api: { terminalStatus } }));
-vi.mock('$lib/utils/xterm-theme', () => ({ buildXtermTheme: () => ({}) }));
+vi.mock('$lib/utils/xterm-theme', () => ({
+	subscribeXtermTheme: (apply: (theme: Record<string, string>) => void) => {
+		apply({});
+		return () => {};
+	},
+}));
 
 import TerminalView from './TerminalView.svelte';
 
