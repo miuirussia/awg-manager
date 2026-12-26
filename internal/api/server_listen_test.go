@@ -163,7 +163,7 @@ func TestPanelPortChange_RejectsTakenPort(t *testing.T) {
 		}
 	}
 
-	sh, store := newSettingsHandlerFromRaw(t, `{"schemaVersion":2,"server":{"port":2222}}`)
+	sh, store := newSettingsHandlerFromRaw(t, fmt.Sprintf(`{"schemaVersion":%d,"server":{"port":2222}}`, storage.CurrentSchemaVersion))
 	sh.SetPortChecker(taken)
 	for _, c := range []struct{ port, code, saved int }{{9443, http.StatusConflict, 2222}, {2222, http.StatusOK, 2222}, {9444, http.StatusOK, 9444}} {
 		w := postSettingsUpdate(t, sh, fmt.Sprintf(`{"server":{"port":%d}}`, c.port))
