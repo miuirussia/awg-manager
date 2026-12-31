@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -10,6 +11,29 @@ import (
 	"github.com/hoaxisr/awg-manager/internal/singbox/subscription"
 	"github.com/hoaxisr/awg-manager/internal/storage"
 )
+
+func writeRel(t *testing.T, dir, rel, body string) {
+	t.Helper()
+	path := filepath.Join(dir, rel)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func newCascadeOrch(t *testing.T, configDir string) *singboxorch.Orchestrator {
+	t.Helper()
+	orch := singboxorch.NewWithAppliedPath(configDir, nil, filepath.Join(t.TempDir(), "applied.json"))
+	t.Cleanup(orch.Close)
+	for _, slot := range singboxorch.KnownSlots() {
+		if err := orch.Register(slot); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return orch
+}
 
 func newCascadeRefs(t *testing.T, orch *singboxorch.Orchestrator, subs ...subscription.CreateInput) cascadeRefs {
 	t.Helper()
@@ -31,7 +55,7 @@ func newCascadeRefs(t *testing.T, orch *singboxorch.Orchestrator, subs ...subscr
 func TestCascadeRefs_DisabledSubscriptionHoldsTarget(t *testing.T) {
 	configDir := t.TempDir()
 	writeRel(t, configDir, "10-tunnels.json", `{"outbounds":[{"type":"vless","tag":"T","detour":"de"}]}`)
-	orch := newMigrateOrch(t, configDir)
+	orch := newCascadeOrch(t, configDir)
 	refs := newCascadeRefs(t, orch,
 		subscription.CreateInput{Label: "off", URL: "https://a.example", Detour: "nl"},
 		subscription.CreateInput{Label: "plain", URL: "https://b.example", Enabled: true},
@@ -54,7 +78,7 @@ func TestCascadeRefs_DisabledSubscriptionHoldsTarget(t *testing.T) {
 // subscriptions.json не прочитан: кто держит цель, неизвестно — отказ, а не
 // «никто» и не падение.
 func TestCascadeRefs_SubscriptionsUnread(t *testing.T) {
-	a := &app{sbOrch: newMigrateOrch(t, t.TempDir()), subSvc: subscription.NewService(nil, nil)}
+	a := &app{sbOrch: newCascadeOrch(t, t.TempDir()), subSvc: subscription.NewService(nil, nil)}
 	if _, _, err := a.cascade().CascadeUsers([]string{"nl"}); err == nil || !strings.Contains(err.Error(), "subscriptions.json") {
 		t.Fatalf("err = %v", err)
 	}
@@ -63,7 +87,7 @@ func TestCascadeRefs_SubscriptionsUnread(t *testing.T) {
 // Серверы подписки в слоте названы подпиской, а не сотней тегов.
 func TestCascadeRefs_MembersNamedAsSubscription(t *testing.T) {
 	configDir := t.TempDir()
-	orch := newMigrateOrch(t, configDir)
+	orch := newCascadeOrch(t, configDir)
 	refs := newCascadeRefs(t, orch, subscription.CreateInput{Label: "S", URL: "https://a.example", Enabled: true})
 	selector := refs.subs.List()[0].SelectorTag
 	writeRel(t, configDir, "13-subscriptions.json", `{"outbounds":[{"tag":"`+selector+`-1","detour":"nl"},{"tag":"`+selector+`-2","detour":"nl"}]}`)
