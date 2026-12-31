@@ -90,9 +90,14 @@ const btn = (name: string) => screen.getByRole<HTMLButtonElement>('button', { na
 describe('ProtonAccountSection', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-12-01T10:00:00Z'));
 		notifications.clearAll();
 	});
-	afterEach(cleanup);
+	afterEach(() => {
+		cleanup();
+		vi.useRealTimers();
+	});
 
 	it('shows source, short key, certificate date and server count as rows', () => {
 		mount();
