@@ -33,7 +33,6 @@ describe('awgmServicesRows', () => {
 
 	it('«по общим правилам» показывается локализованной подписью', () => {
 		const snapRules = buildAwgmServicesSnapshot({
-			level: 'advanced',
 			theme: null,
 			settings: null,
 			authDisabled: true,
@@ -52,8 +51,6 @@ describe('awgmServicesRows', () => {
 			clientRoutesTotal: 0,
 			clientRoutesEnabled: 0,
 			clientRoutesLoaded: true,
-			dnsRoutesTotal: 0,
-			dnsRoutesEnabled: 0,
 			awgRunning: 0,
 			awgTotal: 0,
 			subscriptionsEnabled: 0,

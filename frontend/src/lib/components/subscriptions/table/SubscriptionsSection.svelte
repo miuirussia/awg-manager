@@ -18,6 +18,7 @@
 	import { notifications } from '$lib/stores/notifications';
 	import { getTrafficRates, loadHistory, subscribeTraffic } from '$lib/stores/traffic';
 	import { showOutboundReferencedError } from '$lib/utils/outboundReferenced';
+	import { singboxErrorMessage } from '$lib/utils/singboxError';
 	import { singboxDelayFromHistory } from '$lib/utils/singboxDelay';
 	import { resolveSubscriptionMemberTag, subscriptionName } from '$lib/utils/subscriptionMember';
 	import type { Subscription } from '$lib/types';
@@ -94,7 +95,9 @@
 			await subscriptionsStore.refetch();
 		} catch (e) {
 			// Переключатель управляемый: без записи в стор он остаётся в прежнем положении.
-			notifications.error(e instanceof Error ? e.message : String(e));
+			if (!showOutboundReferencedError(e, subscriptionName(sub), m.tunnels_entity_subscription())) {
+				notifications.error(singboxErrorMessage(e, () => String(e)));
+			}
 		} finally {
 			busy[sub.id] = false;
 		}
@@ -105,7 +108,7 @@
 			await api.refreshSubscription(id);
 			subscriptionsStore.invalidate();
 		} catch (e) {
-			notifications.error(e instanceof Error ? e.message : m.subscriptions_members_refresh_failed());
+			notifications.error(singboxErrorMessage(e, m.subscriptions_members_refresh_failed));
 		}
 	}
 
@@ -122,7 +125,7 @@
 			if (showOutboundReferencedError(e, sub ? subscriptionName(sub) : id, m.tunnels_entity_subscription())) {
 				pendingDelete = null;
 			} else {
-				notifications.error(e instanceof Error ? e.message : m.tunnels_subscription_delete_failed());
+				notifications.error(singboxErrorMessage(e, m.tunnels_subscription_delete_failed));
 			}
 		} finally {
 			deleting = false;

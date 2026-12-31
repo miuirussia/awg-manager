@@ -12,6 +12,8 @@
 	import type { TunnelColumn, TunnelRowView } from '$lib/components/tunnels/table/types';
 	import { subscriptionGroupsStore } from '$lib/stores/subscriptions';
 	import { notifications } from '$lib/stores/notifications';
+	import { showOutboundReferencedError } from '$lib/utils/outboundReferenced';
+	import { singboxErrorMessage } from '$lib/utils/singboxError';
 	import type { Subscription, SubscriptionGroup } from '$lib/types';
 	import SubscriptionGroupModal from '../SubscriptionGroupModal.svelte';
 	import { matchingGroups, serverGroupRowView } from './subscriptionRows';
@@ -57,22 +59,29 @@
 			await subscriptionGroupsStore.refetch();
 		} catch (e) {
 			// Переключатель управляемый: без записи в стор он остаётся в прежнем положении.
-			notifications.error(e instanceof Error ? e.message : String(e));
+			if (!showOutboundReferencedError(e, g.label, m.subscriptions_group_entity())) {
+				notifications.error(singboxErrorMessage(e, () => String(e)));
+			}
 		} finally {
 			busy[g.id] = false;
 		}
 	}
 
 	async function confirmDelete(): Promise<void> {
-		if (!pendingDelete || deleting) return;
+		const g = pendingDelete;
+		if (!g || deleting) return;
 		deleting = true;
 		try {
-			await api.deleteSubscriptionGroup(pendingDelete.id);
+			await api.deleteSubscriptionGroup(g.id);
 			notifications.success(m.subscriptions_groups_deleted());
 			pendingDelete = null;
 			await subscriptionGroupsStore.refetch();
 		} catch (e) {
-			notifications.error(e instanceof Error ? e.message : m.subscriptions_groups_delete_failed());
+			if (showOutboundReferencedError(e, g.label, m.subscriptions_group_entity())) {
+				pendingDelete = null;
+			} else {
+				notifications.error(singboxErrorMessage(e, m.subscriptions_groups_delete_failed));
+			}
 		} finally {
 			deleting = false;
 		}

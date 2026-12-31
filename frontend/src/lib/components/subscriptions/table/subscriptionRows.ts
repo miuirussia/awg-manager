@@ -146,6 +146,7 @@ export function subscriptionRowView(
 	return {
 		key: sub.id,
 		name: subscriptionName(sub),
+		detour: sub.detour,
 		onopen: ctx.onopen,
 		toggle: { checked: sub.enabled, busy: ctx.busy, onchange: ctx.ontoggle },
 		type: isGroup ? m.subscriptions_row_type_group() : m.subscriptions_row_type_subscription(),

@@ -4,8 +4,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from '$lib/api/client';
 import { m } from '$lib/i18n';
 import { notifications } from '$lib/stores/notifications';
+import { subscriptionGroupsStore } from '$lib/stores/subscriptions';
 import type { Subscription, SubscriptionGroup } from '$lib/types';
-import SubscriptionGroupsSection from './SubscriptionGroupsSection.svelte';
+import ServerGroupsSection from './table/ServerGroupsSection.svelte';
 import SubscriptionMembersTab from './SubscriptionMembersTab.svelte';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
@@ -52,18 +53,20 @@ it('добавление сервера', async () => {
 });
 
 it('сохранение и удаление сводной группы', async () => {
-	vi.spyOn(api, 'listSubscriptionGroups').mockResolvedValue([group]);
+	subscriptionGroupsStore.applyMutationResponse([group]);
 	vi.spyOn(api, 'updateSubscriptionGroup').mockRejectedValue(missing());
 	vi.spyOn(api, 'deleteSubscriptionGroup').mockRejectedValue(missing());
 	const toast = vi.spyOn(notifications, 'error');
-	render(SubscriptionGroupsSection, { subscriptions: [] });
+	render(ServerGroupsSection, { subscriptions: [], query: '' });
 
-	await fireEvent.click(await screen.findByTitle(m.subscriptions_groups_edit()));
+	await fireEvent.click(screen.getByRole('button', { name: m.tunnels_row_menu() }));
+	await fireEvent.click(screen.getByRole('menuitem', { name: m.common_edit() }));
 	await fireEvent.click(screen.getByRole('button', { name: m.common_save() }));
 	expect(await screen.findByText(text())).toBeInTheDocument();
 	await fireEvent.click(screen.getByRole('button', { name: m.common_cancel() }));
 
-	await fireEvent.click(screen.getByTitle(m.subscriptions_groups_delete()));
+	await fireEvent.click(screen.getByRole('button', { name: m.tunnels_row_menu() }));
+	await fireEvent.click(screen.getByRole('menuitem', { name: m.common_delete() }));
 	await fireEvent.click(await screen.findByRole('button', { name: m.common_delete() }));
 	await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(text()));
 });

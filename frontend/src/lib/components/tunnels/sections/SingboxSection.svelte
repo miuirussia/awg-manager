@@ -13,6 +13,7 @@
 	import { getTrafficRates, loadHistory, subscribeTraffic } from '$lib/stores/traffic';
 	import { singboxTunnelTableSort, type SingboxTunnelSortKey } from '$lib/stores/tunnelTableSort';
 	import { showOutboundReferencedError } from '$lib/utils/outboundReferenced';
+	import { singboxErrorMessage } from '$lib/utils/singboxError';
 	import { subscriptionName } from '$lib/utils/subscriptionMember';
 	import type { SingboxTunnel } from '$lib/types';
 	import type { SubscriptionActiveCardVM } from '$lib/components/subscriptions/subscriptionVMs';
@@ -65,7 +66,7 @@
 			singboxTunnels.applyMutationResponse(await api.singboxDeleteTunnel(tag));
 		} catch (e) {
 			if (!showOutboundReferencedError(e, tag, m.tunnels_referenced_entity_default())) {
-				notifications.error(e instanceof Error ? e.message : m.tunnels_delete_failed());
+				notifications.error(singboxErrorMessage(e, m.tunnels_delete_failed));
 			}
 		} finally {
 			deleting[tag] = false;

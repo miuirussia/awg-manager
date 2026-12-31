@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import type { TunnelReferencedError } from '$lib/types';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));

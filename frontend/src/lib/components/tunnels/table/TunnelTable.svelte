@@ -5,6 +5,7 @@
 	import { glueUnits } from '$lib/utils/format';
 	import { Toggle, TableSortHeader, RowMenu, Badge } from '$lib/components/ui';
 	import WarpAutopilotBadge from '../WarpAutopilotBadge.svelte';
+	import CascadeBadge from '$lib/components/singbox/CascadeBadge.svelte';
 	import type { TunnelColumn, TunnelRowView } from './types';
 
 	interface Props {
@@ -111,6 +112,9 @@
 					{/if}
 					{#if row.warpAutopilot}
 						<span class="name-badge"><WarpAutopilotBadge autopilot={row.warpAutopilot} /></span>
+					{/if}
+					{#if row.detour}
+						<span class="name-badge"><CascadeBadge detour={row.detour} /></span>
 					{/if}
 				</td>
 				{#each columns as col (col.id === 'text' ? col.key : col.id)}

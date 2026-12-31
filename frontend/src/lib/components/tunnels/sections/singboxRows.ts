@@ -49,6 +49,7 @@ export function singboxRows(
 	const own = tunnels.map((t): TunnelRowView => ({
 		key: t.tag,
 		name: t.tag,
+		detour: t.detour,
 		onopen: () => h.openTunnel(t.tag),
 		type: protocolLabel(t.protocol),
 		server: server(t.server, t.port, t.tag, h),
@@ -60,6 +61,7 @@ export function singboxRows(
 		return {
 			key,
 			name: n.label?.trim() || n.tag,
+			detour: s.detour,
 			onopen: () => h.openSubscription(s.id),
 			type: protocolLabel(n.protocol),
 			typeSub: subscriptionName(s),

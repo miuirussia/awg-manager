@@ -1,7 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import type { SubscriptionGroup } from '$lib/types';
+import { api } from '$lib/api/client';
+import { m } from '$lib/i18n';
+import { subscriptionGroupsStore } from '$lib/stores/subscriptions';
 
 const group = {
 	id: 'g1',
@@ -14,14 +17,9 @@ const group = {
 	members: [],
 } as unknown as SubscriptionGroup;
 
-const api = vi.hoisted(() => ({
-	listSubscriptionGroups: vi.fn(),
-	deleteSubscriptionGroup: vi.fn(),
-	updateSubscriptionGroup: vi.fn(),
-}));
-vi.mock('$lib/api/client', () => ({ api }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
-import SubscriptionGroupsSection from './SubscriptionGroupsSection.svelte';
+import ServerGroupsSection from './table/ServerGroupsSection.svelte';
 import { outboundReferenced } from '$lib/stores/outboundReferenced';
 
 const refused = () =>
@@ -34,26 +32,42 @@ const refused = () =>
 describe('сводная группа, которую использует прокси', () => {
 	beforeEach(() => {
 		outboundReferenced.close();
-		api.listSubscriptionGroups.mockResolvedValue([group]);
-		render(SubscriptionGroupsSection, { props: { subscriptions: [] } });
+		subscriptionGroupsStore.applyMutationResponse([group]);
+		render(ServerGroupsSection, { props: { subscriptions: [], query: '' } });
+	});
+	afterEach(() => {
+		vi.restoreAllMocks();
+		outboundReferenced.close();
 	});
 
 	it('отказ в удалении открывает окно со ссылками', async () => {
-		api.deleteSubscriptionGroup.mockImplementation(refused);
-		await fireEvent.click(await screen.findByLabelText('Удалить группу Европа'));
-		await fireEvent.click(await screen.findByRole('button', { name: 'Удалить' }));
+		vi.spyOn(api, 'deleteSubscriptionGroup').mockImplementation(refused);
+		await fireEvent.click(screen.getByRole('button', { name: m.tunnels_row_menu() }));
+		await fireEvent.click(screen.getByRole('menuitem', { name: m.common_delete() }));
+		await fireEvent.click(await screen.findByRole('button', { name: m.common_delete() }));
 
 		await waitFor(() => expect(get(outboundReferenced)?.entityLabel).toBe('Сводная группа'));
 		expect(get(outboundReferenced)?.name).toBe('Европа');
 		expect(get(outboundReferenced)?.details.deviceProxy).toBe(true);
 	});
 
-	it('отказ в выключении открывает то же окно, код ошибки в форму не попадает', async () => {
-		api.updateSubscriptionGroup.mockImplementation(refused);
-		await fireEvent.click(await screen.findByLabelText('Изменить группу Европа'));
-		await fireEvent.click(await screen.findByRole('button', { name: 'Сохранить' }));
+	it('отказ в сохранении открывает то же окно, код ошибки в форму не попадает', async () => {
+		vi.spyOn(api, 'updateSubscriptionGroup').mockImplementation(refused);
+		await fireEvent.click(screen.getByRole('button', { name: m.tunnels_row_menu() }));
+		await fireEvent.click(screen.getByRole('menuitem', { name: m.common_edit() }));
+		await fireEvent.click(await screen.findByRole('button', { name: m.common_save() }));
 
 		await waitFor(() => expect(get(outboundReferenced)?.name).toBe('Европа'));
 		expect(screen.queryByText('tunnel_referenced')).toBeNull();
+	});
+
+	it('отказ в выключении открывает окно со ссылками и сохраняет состояние переключателя', async () => {
+		const update = vi.spyOn(api, 'updateSubscriptionGroup').mockImplementation(refused);
+		const toggle = screen.getByRole('checkbox', { name: group.label });
+		await fireEvent.click(toggle);
+
+		await waitFor(() => expect(get(outboundReferenced)?.name).toBe(group.label));
+		expect(update).toHaveBeenCalledWith(group.id, { enabled: false });
+		expect((toggle as HTMLInputElement).checked).toBe(true);
 	});
 });

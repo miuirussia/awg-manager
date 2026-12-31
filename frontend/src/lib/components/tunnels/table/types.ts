@@ -19,6 +19,7 @@ export interface TunnelCell {
 export interface TunnelRowView {
 	key: string;
 	name: string;
+	detour?: string;
 	/** Имя — кнопка-ссылка. */
 	onopen?: () => void;
 	/** Значок замка у имени. */
