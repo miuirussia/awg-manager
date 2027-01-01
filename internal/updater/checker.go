@@ -22,46 +22,31 @@ import (
 )
 
 const (
-	defaultReleaseBaseURL        = "https://github.com/miuirussia/awg-manager/releases/latest/download"
-	defaultDevelopReleaseBaseURL = "https://github.com/miuirussia/awg-manager/releases/download/latest"
-	repoTimeout                  = 30 * time.Second
-	downloadTimeout              = 5 * time.Minute
-	pkgName                      = "awg-manager"
-)
-
-const (
-	channelStable  = "stable"
-	channelDevelop = "develop"
+	defaultReleaseBaseURL = "https://github.com/miuirussia/awg-manager/releases/download/latest"
+	repoTimeout           = 30 * time.Second
+	downloadTimeout       = 5 * time.Minute
+	pkgName               = "awg-manager"
 )
 
 // releaseBaseURL and changelogURL can be overridden by the build environment.
 var releaseBaseURL = defaultReleaseBaseURL
-var developReleaseBaseURL = defaultDevelopReleaseBaseURL
 var changelogURL = defaultReleaseBaseURL + "/CHANGELOG.md"
 
 // downloadDir — куда скачивается пакет. Переменная — тесты подменяют путь.
 var downloadDir = "/opt/tmp"
 
-func channelBaseURL(channel string) string {
-	if channel == channelDevelop {
-		return strings.TrimRight(developReleaseBaseURL, "/")
-	}
-	return strings.TrimRight(releaseBaseURL, "/")
-}
-
 // checkWithDownloader queries the release mirror's package index for the latest
 // awg-manager version and returns update info including the .ipk download URL
 // if a newer version is available.
 // stats — заголовки анонимной статистики (Service.statsHeaders), nil — без них.
-func checkWithDownloader(ctx context.Context, currentVersion, channel string, dl Downloader, stats http.Header) *UpdateInfo {
+func checkWithDownloader(ctx context.Context, currentVersion string, dl Downloader, stats http.Header) *UpdateInfo {
 	info := &UpdateInfo{
 		CurrentVersion: currentVersion,
 		CheckedAt:      time.Now(),
 	}
 
 	cmp := semver.CompareWithRevision
-	base := channelBaseURL(channel)
-	pkgsURL := releaseAssetURL(channel, "Packages-"+archSuffix()+".gz")
+	pkgsURL := releaseAssetURL("Packages-" + archSuffix() + ".gz")
 
 	pkg, err := fetchLatestPackageWithDownloader(ctx, dl, pkgsURL, pkgName, cmp, stats)
 	if err != nil {
@@ -75,7 +60,7 @@ func checkWithDownloader(ctx context.Context, currentVersion, channel string, dl
 
 	info.Available = true
 	info.LatestVersion = pkg.Version
-	info.DownloadURL = fmt.Sprintf("%s/%s", base, pkg.Filename)
+	info.DownloadURL = releaseAssetURL(pkg.Filename)
 	info.SHA256 = pkg.SHA256
 	return info
 }
@@ -368,6 +353,6 @@ func upgradeFailureHint(reason string) string {
 	return ""
 }
 
-func releaseAssetURL(channel, filename string) string {
-	return channelBaseURL(channel) + "/" + filename
+func releaseAssetURL(filename string) string {
+	return strings.TrimRight(releaseBaseURL, "/") + "/" + filename
 }

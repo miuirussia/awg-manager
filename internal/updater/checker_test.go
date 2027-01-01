@@ -58,10 +58,8 @@ func newMockEntwareServer(t *testing.T, packagesContent string, statusCode int) 
 func withMockRepo(t *testing.T, srv *httptest.Server) {
 	t.Helper()
 	old := releaseBaseURL
-	oldDevelop := developReleaseBaseURL
 	releaseBaseURL = srv.URL
-	developReleaseBaseURL = srv.URL
-	t.Cleanup(func() { releaseBaseURL = old; developReleaseBaseURL = oldDevelop })
+	t.Cleanup(func() { releaseBaseURL = old })
 }
 
 func TestCheck_UpdateAvailable(t *testing.T) {
@@ -73,7 +71,7 @@ func TestCheck_UpdateAvailable(t *testing.T) {
 	defer srv.Close()
 	withMockRepo(t, srv)
 
-	info := checkWithDownloader(context.Background(), "2.0.0", channelStable, newDefaultDownloader(), nil)
+	info := checkWithDownloader(context.Background(), "2.0.0", newDefaultDownloader(), nil)
 
 	if !info.Available {
 		t.Fatal("expected Available=true")
@@ -108,7 +106,7 @@ Filename: awg-manager_2.7.3_` + arch + `-kn.ipk
 	defer srv.Close()
 	withMockRepo(t, srv)
 
-	info := checkWithDownloader(context.Background(), "2.0.0", channelStable, newDefaultDownloader(), nil)
+	info := checkWithDownloader(context.Background(), "2.0.0", newDefaultDownloader(), nil)
 	if !info.Available {
 		t.Fatal("expected Available=true")
 	}
@@ -125,7 +123,7 @@ func TestCheck_AlreadyUpToDate(t *testing.T) {
 	defer srv.Close()
 	withMockRepo(t, srv)
 
-	info := checkWithDownloader(context.Background(), "2.3.11", channelStable, newDefaultDownloader(), nil)
+	info := checkWithDownloader(context.Background(), "2.3.11", newDefaultDownloader(), nil)
 	if info.Available {
 		t.Fatal("expected Available=false (same version)")
 	}
@@ -142,7 +140,7 @@ func TestCheck_BuildRevisionSameAsRepoRelease(t *testing.T) {
 	defer srv.Close()
 	withMockRepo(t, srv)
 
-	info := checkWithDownloader(context.Background(), "2.11.2+r70", channelStable, newDefaultDownloader(), nil)
+	info := checkWithDownloader(context.Background(), "2.11.2+r70", newDefaultDownloader(), nil)
 	if info.Available {
 		t.Fatal("expected Available=false when repo release matches base of build revision")
 	}
@@ -152,33 +150,29 @@ func TestCheck_BuildRevisionSameAsRepoRelease(t *testing.T) {
 }
 
 func TestCheck_RevisionUpdates(t *testing.T) {
-	for _, channel := range []string{channelStable, channelDevelop} {
-		t.Run(channel, func(t *testing.T) {
-			for _, tc := range []struct {
-				name      string
-				current   string
-				available bool
-			}{
-				{name: "new revision", current: "2.20.6+r5", available: true},
-				{name: "same revision", current: "2.20.6+r6"},
-				{name: "newer revision installed", current: "2.20.6+r7"},
-			} {
-				t.Run(tc.name, func(t *testing.T) {
-					filename := "awg-manager_2.20.6+r6_" + archSuffix() + "-kn.ipk"
-					srv := newMockEntwareServer(t, "Package: awg-manager\nVersion: 2.20.6+r6\nFilename: "+filename+"\n", http.StatusOK)
-					defer srv.Close()
-					withMockRepo(t, srv)
-					info := checkWithDownloader(context.Background(), tc.current, channel, newDefaultDownloader(), nil)
-					if info.Error != "" {
-						t.Fatal(info.Error)
-					}
-					if info.Available != tc.available {
-						t.Fatalf("Available = %v, want %v", info.Available, tc.available)
-					}
-					if tc.available && info.DownloadURL != srv.URL+"/"+filename {
-						t.Fatalf("DownloadURL = %q, want revision package", info.DownloadURL)
-					}
-				})
+	for _, tc := range []struct {
+		name      string
+		current   string
+		available bool
+	}{
+		{name: "new revision", current: "2.20.6+r5", available: true},
+		{name: "same revision", current: "2.20.6+r6"},
+		{name: "newer revision installed", current: "2.20.6+r7"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			filename := "awg-manager_2.20.6+r6_" + archSuffix() + "-kn.ipk"
+			srv := newMockEntwareServer(t, "Package: awg-manager\nVersion: 2.20.6+r6\nFilename: "+filename+"\n", http.StatusOK)
+			defer srv.Close()
+			withMockRepo(t, srv)
+			info := checkWithDownloader(context.Background(), tc.current, newDefaultDownloader(), nil)
+			if info.Error != "" {
+				t.Fatal(info.Error)
+			}
+			if info.Available != tc.available {
+				t.Fatalf("Available = %v, want %v", info.Available, tc.available)
+			}
+			if tc.available && info.DownloadURL != srv.URL+"/"+filename {
+				t.Fatalf("DownloadURL = %q, want revision package", info.DownloadURL)
 			}
 		})
 	}
@@ -192,7 +186,7 @@ func TestCheck_NewerThanRepo(t *testing.T) {
 	defer srv.Close()
 	withMockRepo(t, srv)
 
-	info := checkWithDownloader(context.Background(), "2.3.11", channelStable, newDefaultDownloader(), nil)
+	info := checkWithDownloader(context.Background(), "2.3.11", newDefaultDownloader(), nil)
 	if info.Available {
 		t.Fatal("expected Available=false (current is newer)")
 	}
@@ -205,7 +199,7 @@ func TestCheck_PackageMissing(t *testing.T) {
 	defer srv.Close()
 	withMockRepo(t, srv)
 
-	info := checkWithDownloader(context.Background(), "2.0.0", channelStable, newDefaultDownloader(), nil)
+	info := checkWithDownloader(context.Background(), "2.0.0", newDefaultDownloader(), nil)
 	if info.Available {
 		t.Fatal("expected Available=false when package not found in index")
 	}
@@ -222,7 +216,7 @@ func TestCheck_HTTPError(t *testing.T) {
 	defer srv.Close()
 	withMockRepo(t, srv)
 
-	info := checkWithDownloader(context.Background(), "2.0.0", channelStable, newDefaultDownloader(), nil)
+	info := checkWithDownloader(context.Background(), "2.0.0", newDefaultDownloader(), nil)
 	if info.Available {
 		t.Fatal("expected Available=false on HTTP 500")
 	}
@@ -244,7 +238,7 @@ func TestCheck_DevelopDetectsNewerRevision(t *testing.T) {
 		},
 	}
 
-	info := checkWithDownloader(context.Background(), "2.11.2+r70", "develop", dl, nil)
+	info := checkWithDownloader(context.Background(), "2.11.2+r70", dl, nil)
 
 	wantSuffix := "/Packages-" + arch + ".gz"
 	if !strings.HasSuffix(seen.URL, wantSuffix) {
@@ -256,7 +250,7 @@ func TestCheck_DevelopDetectsNewerRevision(t *testing.T) {
 	if info.LatestVersion != "2.11.2+r71" {
 		t.Errorf("LatestVersion = %q, want 2.11.2+r71", info.LatestVersion)
 	}
-	wantURL := developReleaseBaseURL + "/" + ipk
+	wantURL := releaseBaseURL + "/" + ipk
 	if info.DownloadURL != wantURL {
 		t.Errorf("DownloadURL = %q, want %q", info.DownloadURL, wantURL)
 	}
@@ -280,14 +274,14 @@ func TestDownloadPackage_DevelopAutolist(t *testing.T) {
 		},
 	}
 	svc := &Service{downloader: dl}
-	path, err := svc.DownloadPackage(context.Background(), "develop", "awgmautolist")
+	path, err := svc.DownloadPackage(context.Background(), "awgmautolist")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := developReleaseBaseURL + "/Packages-" + arch + ".gz"; indexReq.URL != want {
+	if want := releaseBaseURL + "/Packages-" + arch + ".gz"; indexReq.URL != want {
 		t.Fatalf("index URL=%q", indexReq.URL)
 	}
-	wantURL := developReleaseBaseURL + "/" + ipk
+	wantURL := releaseBaseURL + "/" + ipk
 	if fileReq.URL != wantURL || path != downloadDir+"/"+ipk {
 		t.Fatalf("URL=%q path=%q", fileReq.URL, path)
 	}
@@ -295,7 +289,7 @@ func TestDownloadPackage_DevelopAutolist(t *testing.T) {
 
 // Имя файла firc в репозитории — как на стенде 10.12; проверка имени раньше
 // знала только awg-manager_ и awgmautolist_ и роняла «Обновить» firc.
-func TestDownloadPackage_StableFirc(t *testing.T) {
+func TestDownloadPackage_Firc(t *testing.T) {
 	arch := archSuffix()
 	ipk := "firc_0.9.1-1_entware_" + arch + "_kn.ipk"
 	packages := "Package: firc\nVersion: 0.9.1-1\nFilename: " + ipk + "\nSHA256sum: " + fakeIPKSum + "\n"
@@ -313,7 +307,7 @@ func TestDownloadPackage_StableFirc(t *testing.T) {
 		},
 	}
 	svc := &Service{downloader: dl}
-	path, err := svc.DownloadPackage(context.Background(), "stable", "firc")
+	path, err := svc.DownloadPackage(context.Background(), "firc")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -338,7 +332,7 @@ func TestDownloadPackage_RefusesWithoutChecksum(t *testing.T) {
 			return downloader.FileResult{}, nil
 		},
 	}}
-	if _, err := svc.DownloadPackage(context.Background(), "stable", "firc"); !errors.Is(err, opkg.ErrNoChecksum) || !strings.Contains(err.Error(), "firc") {
+	if _, err := svc.DownloadPackage(context.Background(), "firc"); !errors.Is(err, opkg.ErrNoChecksum) || !strings.Contains(err.Error(), "firc") {
 		t.Fatalf("err = %v, want отказ с причиной", err)
 	}
 }
@@ -356,7 +350,7 @@ func TestDownloadPackage_RejectsForeignFilename(t *testing.T) {
 		},
 	}
 	svc := &Service{downloader: dl}
-	if _, err := svc.DownloadPackage(context.Background(), "stable", "firc"); err == nil {
+	if _, err := svc.DownloadPackage(context.Background(), "firc"); err == nil {
 		t.Fatal("want error for foreign filename")
 	}
 }
@@ -374,7 +368,7 @@ func TestCheck_DevelopSameRevisionUpToDate(t *testing.T) {
 		},
 	}
 
-	info := checkWithDownloader(context.Background(), "2.11.2+r70", "develop", dl, nil)
+	info := checkWithDownloader(context.Background(), "2.11.2+r70", dl, nil)
 
 	wantSuffix := "/Packages-" + arch + ".gz"
 	if !strings.HasSuffix(seen.URL, wantSuffix) {

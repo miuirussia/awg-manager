@@ -337,13 +337,6 @@ func TestSettingsStore_GetSingboxLogLevel_Normalized(t *testing.T) {
 	}
 }
 
-func TestDefaultSettingsChannelIsStable(t *testing.T) {
-	s := (&SettingsStore{}).defaultSettings()
-	if s.Updates.Channel != "stable" {
-		t.Errorf("default Updates.Channel = %q, want \"stable\"", s.Updates.Channel)
-	}
-}
-
 func TestSettingsStore_SetSingboxCreateNDMSProxy_PersistsAtomic(t *testing.T) {
 	tmpDir := t.TempDir()
 	store := NewSettingsStore(tmpDir)

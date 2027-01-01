@@ -12,7 +12,6 @@ import (
 	"github.com/hoaxisr/awg-manager/internal/sys/appver"
 )
 
-
 // changelogFetcher pulls the monolithic CHANGELOG.md, parses it, and
 // serves cached results. Single-flight via fetchMu so a slow HTTP call
 // converges to one real request under concurrent load.

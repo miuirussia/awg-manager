@@ -17,9 +17,8 @@ permissions:
   contents: write
 
 env:
-  AWG_RELEASE_BASE_URL: https://github.com/miuirussia/awg-manager/releases/latest/download
-  AWG_DEVELOP_RELEASE_BASE_URL: https://github.com/miuirussia/awg-manager/releases/download/latest
-  AWG_CHANGELOG_URL: https://github.com/miuirussia/awg-manager/releases/latest/download/CHANGELOG.md
+  AWG_RELEASE_BASE_URL: https://github.com/miuirussia/awg-manager/releases/download/latest
+  AWG_CHANGELOG_URL: https://github.com/miuirussia/awg-manager/releases/download/latest/CHANGELOG.md
 
 # Pin the OS: ubuntu-latest moved to 26.04, where dependency installation failed.
 jobs:
@@ -130,7 +129,7 @@ jobs:
 
       - name: Mirror pinned awgm-box
         env:
-          SINGBOX_RELEASE_BASE_URL: ${{ env.AWG_DEVELOP_RELEASE_BASE_URL }}
+          SINGBOX_RELEASE_BASE_URL: ${{ env.AWG_RELEASE_BASE_URL }}
         run: python3 scripts/prepare-release-assets.py mirror-singbox "${{ matrix.arch }}"
 
 

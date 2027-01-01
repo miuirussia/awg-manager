@@ -146,9 +146,12 @@ esac
 
     def test_default_release_urls(self):
         functions = SCRIPT.read_text().split("# --- Main ---")[0]
-        for channel, suffix in (("stable", "latest/download"), ("develop", "download/latest")):
+        for channel, suffix in (("stable", "latest/download"), ("develop", "download/latest"), (None, "download/latest")):
             with self.subTest(channel=channel):
-                env = dict(os.environ, AWG_UPDATE_CHANNEL=channel)
+                env = dict(os.environ)
+                env.pop("AWG_UPDATE_CHANNEL", None)
+                if channel is not None:
+                    env["AWG_UPDATE_CHANNEL"] = channel
                 env.pop("AWG_RELEASE_BASE_URL", None)
                 result = subprocess.run(["sh", "-c", functions + '\nselect_release\nprintf "%s" "$RELEASE_BASE"'],
                                         env=env, text=True, capture_output=True, timeout=5)

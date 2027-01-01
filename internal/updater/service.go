@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -239,27 +240,23 @@ func (s *Service) LatestPackageVersion(ctx context.Context, packageName string) 
 	return pkg.Version, nil
 }
 
-// DownloadPackage downloads a package from the selected channel and verifies
+// DownloadPackage downloads a package from its repository and verifies
 // its checksum. The caller owns the returned file and must remove it.
-func (s *Service) DownloadPackage(ctx context.Context, channel, packageName string) (string, error) {
-	base := channelBaseURL(channel)
-	pkgsURL := releaseAssetURL(channel, "Packages-"+archSuffix()+".gz")
+func (s *Service) DownloadPackage(ctx context.Context, packageName string) (string, error) {
+	base := releaseBaseURL
+	pkgsURL := releaseAssetURL("Packages-" + archSuffix() + ".gz")
 	cmp := semver.CompareWithRevision
 	if packageName != pkgName && packageName != "awgmautolist" {
-		base = entwareRepoURL
-		if channel == channelDevelop {
-			base += "/develop"
-		} else {
-			cmp = semver.Compare
-		}
-		base += "/" + archSuffixToRepoDir(archSuffix())
+		base = entwareRepoURL + "/" + archSuffixToRepoDir(archSuffix())
+		cmp = semver.Compare
 		pkgsURL = base + "/Packages.gz"
 	}
 	pkg, err := fetchLatestPackageWithDownloader(ctx, s.downloader, pkgsURL, packageName, cmp, s.statsHeaders())
 	if err != nil {
 		return "", fmt.Errorf("entware repo: %w", err)
 	}
-	downloadURL := fmt.Sprintf("%s/%s", base, pkg.Filename)	return downloadPackage(ctx, downloadURL, pkg.SHA256, packageName, s.downloader)
+	downloadURL := fmt.Sprintf("%s/%s", strings.TrimRight(base, "/"), pkg.Filename)
+	return downloadPackage(ctx, downloadURL, pkg.SHA256, packageName, s.downloader)
 }
 
 // ApplyUpgrade ставит обновление, найденное последней проверкой. version —

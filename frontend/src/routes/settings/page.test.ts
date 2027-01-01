@@ -92,7 +92,6 @@ describe('страница настроек: вкладки', () => {
 	it.each([
 		['/settings', 'Общие'],
 		['/settings?tab=logs', 'Журнал и проверки'],
-		['/settings?feedbackFab', 'Обновления'],
 		['/settings?highlight=downloads#downloads', 'Обновления'],
 		['/settings#logging', 'Журнал и проверки'],
 		['/settings#awgm-update', 'Обновления'],
@@ -103,7 +102,7 @@ describe('страница настроек: вкладки', () => {
 
 	it.each([
 		['/settings?tab=system', 'Система', '/settings#awgm-update', 'Обновления'],
-		['/settings?tab=logs', 'Журнал и проверки', '/settings?feedbackFab', 'Обновления'],
+		['/settings?tab=logs', 'Журнал и проверки', '/settings?tab=updates', 'Обновления'],
 	])('ссылка поверх другой вкладки переключает её: %s (%s) → %s (%s)', async (from, before, link, after) => {
 		const { container } = open(from);
 		await waitFor(() => expect(activeTab(container)).toBe(before));

@@ -4,8 +4,7 @@
 	import { get } from 'svelte/store';
 	import { api } from '$lib/api/client';
 	import { m } from '$lib/i18n';
-	import { SegmentedControl, Toggle } from '$lib/components/ui';
-	import { developFeedbackFabVisible } from '$lib/stores/developFeedbackFab';
+	import { Toggle } from '$lib/components/ui';
 	import {
 		downloadOutbounds,
 		downloadOutboundsError,
@@ -13,7 +12,6 @@
 		ensureDownloadOutboundsLoaded,
 	} from '$lib/stores/downloadRoute';
 	import { notifications } from '$lib/stores/notifications';
-	import { setSettings as setGlobalSettings } from '$lib/stores/settings';
 	import type { DownloadOutbound, UpdateInfo } from '$lib/types';
 	import { downloadErrorToText } from '$lib/utils/downloadError';
 	import { CalendarClock, CircleArrowDown, CloudDownload } from 'lucide-svelte';
@@ -31,8 +29,6 @@
 	let { editor }: Props = $props();
 
 	const update = pageState<{ info: UpdateInfo | null }>('update-info', () => ({ info: null }));
-	// Кнопка отзыва есть только на канале develop.
-	const showFeedback = $derived(editor.settings.updates.channel === 'develop');
 
 	onMount(() => {
 		if (update.info) return;
@@ -51,24 +47,6 @@
 			enabled ? m.settings_page_update_check_enabled() : m.settings_page_update_check_disabled(),
 			m.settings_page_save_error(),
 		);
-	}
-
-	async function selectChannel(channel: 'stable' | 'develop') {
-		if (editor.settings.updates.channel === channel) return;
-		editor.saving = true;
-		try {
-			editor.settings = await api.updateSettings({ updates: { channel } });
-			setGlobalSettings(editor.settings);
-			// Кэш проверки относится к прежнему каналу — перепроверяем.
-			update.info = await api.checkUpdate(true);
-			notifications.success(
-				channel === 'develop' ? m.settings_page_channel_develop() : m.settings_page_channel_stable(),
-			);
-		} catch (e) {
-			notifications.error(m.settings_page_channel_failed({ error: downloadErrorToText(e) }));
-		} finally {
-			editor.saving = false;
-		}
 	}
 
 	async function refreshDownloadOutbounds() {
@@ -118,33 +96,6 @@
 						disabled={editor.saving}
 					/>
 				</div>
-				<div class="setting-row">
-					<div class="flex flex-col gap-1">
-						<span class="font-medium">{m.settings_page_channel_label()}</span>
-						<span class="setting-description">{m.settings_page_channel_description()}</span>
-					</div>
-					<SegmentedControl
-						value={editor.settings.updates.channel}
-						options={[
-							{ value: 'stable', label: m.settings_page_channel_option_stable() },
-							{ value: 'develop', label: m.settings_page_channel_option_develop() },
-						] satisfies Array<{ value: 'stable' | 'develop'; label: string }>}
-						ariaLabel={m.settings_page_channel_label()}
-						disabled={editor.saving}
-						onchange={selectChannel}
-					/>
-				</div>
-				{#if showFeedback}
-					<div class="setting-sub" id="feedback-fab">
-						<div class="setting-row toggle-inline-row">
-							<div class="flex flex-col gap-1">
-								<span class="font-medium">{m.settings_page_feedback_label()}</span>
-								<span class="setting-description">{m.settings_page_feedback_description()}</span>
-							</div>
-							<Toggle checked={$developFeedbackFabVisible} onchange={(v) => developFeedbackFabVisible.set(v)} />
-						</div>
-					</div>
-				{/if}
 			</div>
 		</div>
 	</div>

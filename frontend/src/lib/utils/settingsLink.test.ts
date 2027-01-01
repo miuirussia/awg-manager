@@ -14,7 +14,6 @@ const TOKEN = '0123456789abcdef0123456789abcdef';
 
 describe('resolveSettingsLink', () => {
 	it.each<[string, SettingsLink]>([
-		['/settings?feedbackFab', { tab: 'updates', anchor: 'feedback-fab' }],
 		['/settings?highlight=downloads#downloads', { tab: 'updates', anchor: 'downloads' }],
 		['/settings#downloads', { tab: 'updates', anchor: 'downloads' }],
 		['/settings?highlight=downloads', { tab: 'updates', anchor: 'downloads' }],
@@ -22,7 +21,6 @@ describe('resolveSettingsLink', () => {
 		['/settings#awgm-update', { tab: 'updates', anchor: 'awgm-update' }],
 		[`/settings#listen-confirm=${TOKEN}`, { tab: 'access', listenConfirm: TOKEN }],
 		// Ссылка, открытая поверх уже выбранной вкладки, важнее неё.
-		['/settings?tab=logs&feedbackFab', { tab: 'updates', anchor: 'feedback-fab' }],
 		[`/settings?tab=system#listen-confirm=${TOKEN}`, { tab: 'access', listenConfirm: TOKEN }],
 	])('%s', (href, expected) => {
 		expect(resolve(href)).toEqual(expected);

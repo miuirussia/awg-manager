@@ -9,7 +9,7 @@
 
 set -e
 
-CHANNEL="${1:-${AWG_UPDATE_CHANNEL:-stable}}"
+CHANNEL="${1:-${AWG_UPDATE_CHANNEL:-develop}}"
 
 info()  { printf "\033[1;32m[+]\033[0m %s\n" "$1"; }
 warn()  { printf "\033[1;33m[!]\033[0m %s\n" "$1"; }

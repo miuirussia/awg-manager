@@ -5,28 +5,27 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/hoaxisr/awg-manager/internal/downloader"
 	"github.com/hoaxisr/awg-manager/internal/sys/appver"
 	"github.com/hoaxisr/awg-manager/internal/sys/semver"
 )
 
-// DownloadAutolistPackage downloads the satellite from the update channel.
-// Revisions can be published to either channel; honor the configured channel.
+// DownloadAutolistPackage downloads the satellite from the development release.
 func (s *Service) DownloadAutolistPackage(ctx context.Context, arch, destPath string) error {
 	switch arch {
 	case "mipsel-3.4", "mips-3.4", "aarch64-3.10":
 	default:
 		return fmt.Errorf("unsupported awgmautolist architecture: %q", arch)
 	}
-	channel := s.channel()
-	if channelBaseURL(channel) == "" {
+	if strings.TrimRight(releaseBaseURL, "/") == "" {
 		return fmt.Errorf("release URL is not configured")
 	}
 	pkg, err := fetchLatestPackageWithDownloader(
 		ctx,
 		s.downloader,
-		releaseAssetURL(channel, "Packages-"+arch+".gz"),
+		releaseAssetURL("Packages-"+arch+".gz"),
 		"awgmautolist",
 		semver.CompareWithRevision,
 		nil,
@@ -42,7 +41,7 @@ func (s *Service) DownloadAutolistPackage(ctx context.Context, arch, destPath st
 		Request: downloader.Request{
 			Purpose:      "awgmautolist-ipk",
 			UserAgent:    appver.UA(),
-			URL:          releaseAssetURL(channel, filename),
+			URL:          releaseAssetURL(filename),
 			Method:       http.MethodGet,
 			Timeout:      downloadTimeout,
 			MaxBodyBytes: ipkMaxBytes,
